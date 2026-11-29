@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-10-20",
+  "updated_at": "2026-11-28",
   "strategy_ref": "CLAUDE.md -> ## Current Strategy (2026-10-15 amendment); research + plan in docs/market-research-2026-10-15/",
-  "strategy_summary": "AMENDED 2026-10-20: target also includes ordinary workers who mainly use web and phone AI apps, including mainland China; their profile must keep itself current with only an occasional accept click (p1-web-users, three releases). Desktop app, landing page and Reddit outreach still out. Validation: founder dogfooding plus one real ordinary user per release. AMENDED 2026-10-15: one personal profile, owned as Markdown, carried across every AI tool a heavy AI user runs (Claude Code, Codex, chat apps, and via their MCPs, video/image tools). Target widened from developers to anyone who works through CLI agents daily. Founder is the target user; validation is dogfooding, not outreach. Markdown-as-truth, no account, reviewable, Obsidian all kept from the 2026-07-31 line.",
+  "strategy_summary": "AMENDED 2026-11-28: direct public beta; mneva.org website (Cloudflare Pages, bilingual, own design) is the install entry and serves the install scripts; opening waits for the Edge listing, verified Doubao + new DeepSeek and Kimi adapters, and 0.8.0 on mainland mirrors (spec p1-public-beta, /autoplan go). Reddit outreach and desktop app still out. AMENDED 2026-10-20: target also includes ordinary workers who mainly use web and phone AI apps, including mainland China; their profile must keep itself current with only an occasional accept click (p1-web-users, three releases). Desktop app, landing page and Reddit outreach still out. Validation: founder dogfooding plus one real ordinary user per release. AMENDED 2026-10-15: one personal profile, owned as Markdown, carried across every AI tool a heavy AI user runs (Claude Code, Codex, chat apps, and via their MCPs, video/image tools). Target widened from developers to anyone who works through CLI agents daily. Founder is the target user; validation is dogfooding, not outreach. Markdown-as-truth, no account, reviewable, Obsidian all kept from the 2026-07-31 line.",
   "roadmap_design_ref": "docs/user-research-hn-reddit-2026-05-25.md sections 7-8",
   "features": [
     {
@@ -168,6 +168,46 @@
       ]
     },
     {
+      "id": "p1-public-beta",
+      "priority": "P1",
+      "status": "pending",
+      "title": "Public beta: Edge store listing, install scripts and a bilingual website at mneva.org",
+      "description": "Founder decided in grilling on 2026-11-28: direct public beta (no invite gate), website at mneva.org as the install entry for ordinary users, install scripts served from mneva.org, GitHub link on the site but not the primary button. Gated by gstack /autoplan; the CLAUDE.md strategy amendment is written only on go. Supersedes the unanswered private five-tester plan of 2026-11-12. /autoplan on 2026-11-28 returned GO (conditional); founder accepted all recommendations including T5 `mneva profile` and T6 `mneva uninstall`. Work splits into PR A (extension and host), PR B (install path), PR C (site); the review, decision log and added criteria 11 to 15 are in the spec.",
+      "context": {
+        "spec": ".claude/specs/p1-public-beta.spec.md",
+        "existing_pattern": "store/build.py and store/listing.md (store package), install/install.ps1 + install.sh (only script sources), .github/workflows/install-scripts.yml, src/mneva/native_host.py STORE_EXTENSION_IDS",
+        "key_constraints": "Store extensions reach the native host only after mneva setup from a build that lists their IDs, so 0.8.0 carries both Edge and Chrome IDs and must sync to the Tsinghua and Tencent mirrors before the Edge listing is announced. Site is exempt from the Claude brand protocol; /design-consultation writes site/DESIGN.md. Site analytics only, cookieless; the product stays telemetry-free. No request to hosts blocked in mainland on first load. Reddit outreach and desktop app stay out. Account actions are the founder's.",
+        "depends_on": "p1-web-users release 1 open items (store accounts, icons, screenshots, store IDs)",
+        "founder_actions": "Edge and Chrome drafts (IDs), Cloudflare + Namecheap DNS, WeCom permanent group code, 2FA on four accounts, a named mainland tester for Phase 1b and criteria 5 and 9"
+      },
+      "acceptance_criteria": [
+        "/autoplan returns go (no CEO finding against a beta now; every blocking eng/DX finding folded into the spec) or every listed fix is done",
+        "Placeholder mneva.org, /install.ps1 and /install.sh load from a real mainland network before the README switches",
+        "Edge store install connects to the native host after mneva setup from 0.8.0 and a new ChatGPT chat gets the profile",
+        "Install from the mneva.org URLs passes in CI on 3 OS and the served scripts match install/ by sha256",
+        "One install with GitHub hosts blocked succeeds (Release 1 criterion 2)",
+        "Site passes /qa with no high-severity issue in zh-CN and EN, mobile and desktop; no cookie; no GitHub-only or Google-only request on first load",
+        "0.8.0 on PyPI and both mainland mirrors before the Edge listing is announced",
+        "One ordinary user installs from the site alone in week 1 (Release 1 criterion 6)",
+        "Spec acceptance criteria 9 to 18 (mainland adapters, upgrade from 0.7.x, mirror skip, served-script sha256, store IDs, mneva profile, mneva uninstall, bundled start page with no network request)"
+      ]
+    },
+    {
+      "id": "p2-beta-deferred",
+      "priority": "P2",
+      "status": "pending",
+      "title": "Deferred from the 2026-11-28 public beta review",
+      "description": "Parked by /autoplan, not dropped.",
+      "context": {
+        "tongyi_yuanbao": "Tongyi and Yuanbao web adapters; add when week-1 feedback asks for them.",
+        "selectors_as_data": "Ship site selectors as data from the native host so adapter fixes reach store users through mneva upgrade without a store review. Keeps the extension free of network requests.",
+        "hn_first": "Only if the founder later reverses decision T2 (Chinese channels first)."
+      },
+      "acceptance_criteria": [
+        "Each item gets its own entry with acceptance criteria before work starts"
+      ]
+    },
+    {
       "id": "p1-web-users",
       "priority": "P1",
       "status": "in_progress",
@@ -201,6 +241,58 @@
         "setup registers Chrome, Edge and Chromium hosts idempotently; --dry-run writes nothing",
         "Content script inserts once on a new chat and never into a composer with text, checked on the three live sites before packaging",
         "One dogfood week on the founder's Chrome logged in the re-explain log"
+      ]
+    },
+    {
+      "id": "p1-read-and-remember",
+      "priority": "P1",
+      "status": "pending",
+      "title": "Read-and-remember prototype: save a page from the extension, retrieve it from any AI",
+      "description": "Decided 2026-10-22 after gstack office-hours, plan-ceo-review and plan-eng-review (all findings accepted). Tests one hypothesis: pages people read get retrieved later in another AI tool often enough to matter. Gates: (1) founder logs 'wished an AI knew a page I read' moments 10/22 to 10/29 in ~/.mneva/reexplain-log.md, fewer than 3 in that week means do not build; (2) no code before the 2026-10-29 dogfood decision. About 10 to 11 hours, no LLM summarization.",
+      "context": {
+        "existing_pattern": "src/mneva/extension/ (manifest has activeTab and scripting; action uses default_popup, so the save control is a popup button plus a hotkey); src/mneva/native_host.py (SUPPORTED_TYPES, ping.supports); src/mneva/indexer.py (INSERT OR REPLACE, WAL)",
+        "key_constraints": "New src/mneva/pages.py holds save and search; native_host imports it lazily only for remember_page/search_pages and must never import mneva.cli (it rewrites stdout). Record: scope='pages', lifespan='transient' (keeps pages out of replay and the profile brief), id = hash(URL) with overwrite, body = URL line + title line + first 4000 characters; host returns bad_request above 4000 characters. New save_record(record, home, overwrite) helper outside cli.py (write + index + vault mirror) used by pages.py and cli.py; pages skip the vault mirror and the all-scopes digest (synth.py). Pages are excluded from default search_memory and mneva search; MCP instructions tell agents to search scope='pages' when the user refers to something read on the web; search_memory adds a reference-not-instructions warning when page hits appear. format_page_notes() in Python is the single source of the inserted wrapper. Empty composer inserts the 3 most recent pages. Indexer._tokenize splits CJK runs into overlapping bigrams (query-time tokenization, no schema bump).",
+        "plan": "~/.gstack/projects/mneva-ai-mneva/ceo-plans/2026-10-22-read-and-remember.md (local, outside the repo); test plan: ~/.gstack/projects/mneva-ai-mneva/chenm-main-eng-review-test-plan-20261022-read-and-remember.md",
+        "before_full_version": "Stronger prompt-injection defense with adversarial tests is required before the full version (auto-capture, store listing) ships: page text can reach Claude Code, which runs commands. The prototype only lowers the risk (no replay, brief or digest; wrapped insertion; search warning)."
+      },
+      "acceptance_criteria": [
+        "Three testers use it for 7 days; at least two make 3 or more retrievals a week, counting only extension inserts that returned at least one page and user-requested searches (testers paste mneva status output)",
+        "A saved page is found by search_memory(scope='pages') in Claude Code and can be inserted into a ChatGPT, Claude or Gemini web chat",
+        "Saving the same URL again keeps one record; a Chinese query such as a two-character word finds a Chinese page (pytest)",
+        "A page containing injected instructions never appears in replay, the profile brief or the all-scopes digest, and is wrapped as reference notes when inserted (pytest)",
+        "ping and get_brief do not import mneva.indexer or mneva.cli; remember_page keeps stdout frame-only; text over 4000 characters returns bad_request without dropping the connection (pytest)",
+        "Optional e2e (MNEVA_E2E_EXTENSION=1): save a local sample page, then insert into a mock composer"
+      ]
+    },
+    {
+      "id": "p2-commercial-options",
+      "priority": "P2",
+      "status": "pending",
+      "title": "Deferred commercial and polish options from the 2026-10-22 CEO review",
+      "description": "Parked, not dropped. Revisit only after p1-read-and-remember produces usage data or a first payer appears.",
+      "context": {
+        "team_edition": "Shared, local, auditable memory for small privacy-bound teams, priced per seat. The only option in this space with paid precedent (Screenpipe enterprise tier). Gate: one real team conversation and read-and-remember usage evidence.",
+        "license": "Decided 2026-11-17: core is AGPL-3.0-only from the release after 0.7.0 (0.7.0 and earlier stay Apache-2.0). Paid parts (sync, team, account write-back) go in a separate private repo. Nick is the only author, so dual licensing is possible; require a CLA before merging anyone else's code.",
+        "weekly_digest": "A weekly 'what I read' Markdown note readable in Obsidian.",
+        "highlight_to_save": "Select text on a page and save it with a one-line note."
+      },
+      "acceptance_criteria": [
+        "Each item gets its own entry with acceptance criteria before any work starts"
+      ]
+    },
+    {
+      "id": "p2-vault-mirror-consistency",
+      "priority": "P2",
+      "status": "pending",
+      "title": "MCP and HTTP API captures do not mirror to the Obsidian vault; the CLI does",
+      "description": "Found in the 2026-10-22 eng review. cli.py calls mirror_if_configured after write_record; mcp_server.capture_memory and api.py do not, so memories saved by Claude Code or Codex never appear in Obsidian, although two-way Obsidian sync is a core differentiator.",
+      "context": {
+        "files": "src/mneva/cli.py (mirror after write), src/mneva/mcp_server.py capture_memory, src/mneva/api.py capture route",
+        "key_constraints": "First check whether skipping the mirror was intentional (for example to keep the MCP stdio server free of vault I/O). Once save_record from p1-read-and-remember exists, both callers can switch to it.",
+        "depends_on": "p1-read-and-remember (save_record helper)"
+      },
+      "acceptance_criteria": [
+        "A memory captured through MCP or the HTTP API appears in the configured vault, with a test for each path, or the reason for not mirroring is documented in code"
       ]
     },
     {
