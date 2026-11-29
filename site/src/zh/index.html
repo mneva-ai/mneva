@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mneva：新开一个对话，它已经认识你</title>
+<meta name="description" content="mneva 把你是谁写成你自己电脑上的 Markdown 文件，在豆包、DeepSeek、Kimi、ChatGPT、Claude、Gemini、Grok 的每个新对话里自动带上。开源，不用注册。">
+<link rel="canonical" href="https://mneva.org/zh/">
+<link rel="alternate" hreflang="en" href="https://mneva.org/en/">
+<link rel="alternate" hreflang="zh-CN" href="https://mneva.org/zh/">
+<link rel="alternate" hreflang="x-default" href="https://mneva.org/">
+<meta property="og:title" content="mneva：新开一个对话，它已经认识你">
+<meta property="og:description" content="你的资料是你电脑上的 Markdown 文件，每个新的 AI 对话都自动带上。开源，不用注册。">
+<meta property="og:url" content="https://mneva.org/zh/">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#F3F4F1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/noto-sc-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/mneva-text-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script>document.documentElement.classList.add("js")</script>
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/zh/">mneva</a>
+    <nav class="langs" aria-label="语言">
+      <a class="chip" href="/en/" lang="en" hreflang="en">EN</a>
+      <a class="chip" href="/zh/" aria-current="page">中文</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div>
+        <h1>新开一个对话，<span class="known">它已经认识你。</span></h1>
+        <p class="lede">mneva 把你是谁写成<strong>你自己电脑上的 Markdown 文件</strong>，每次新开 AI 对话都自动带上。不用注册，也没有 mneva 服务器。</p>
+
+        <div class="install" role="group" aria-label="安装 mneva">
+          <div class="tabs" role="tablist" aria-label="你的电脑">
+            <button class="tab" role="tab" id="tab-win" aria-controls="os-win" aria-selected="true" data-os="win">Windows</button>
+            <button class="tab" role="tab" id="tab-mac" aria-controls="os-mac" aria-selected="false" data-os="mac" tabindex="-1">macOS</button>
+            <button class="tab" role="tab" id="tab-linux" aria-controls="os-linux" aria-selected="false" data-os="linux" tabindex="-1">Linux</button>
+          </div>
+          <div class="os" id="os-win" role="tabpanel" aria-labelledby="tab-win">
+            <p class="os-name">Windows</p>
+            <div class="cmd"><code>irm https://mneva.org/install.ps1 | iex</code><button class="btn btn-primary copy" type="button">复制</button></div>
+            <p class="how">打开 PowerShell（按 Windows 键，输入 <b>PowerShell</b>，回车），粘贴这一行，再按回车。</p>
+          </div>
+          <div class="os" id="os-mac" role="tabpanel" aria-labelledby="tab-mac">
+            <p class="os-name">macOS</p>
+            <div class="cmd"><code>curl -LsSf https://mneva.org/install.sh | sh</code><button class="btn btn-primary copy" type="button">复制</button></div>
+            <p class="how">打开“终端”（按 Command 加空格，输入 <b>终端</b> 或 Terminal，回车），粘贴这一行，再按回车。</p>
+          </div>
+          <div class="os" id="os-linux" role="tabpanel" aria-labelledby="tab-linux">
+            <p class="os-name">Linux</p>
+            <div class="cmd"><code>curl -LsSf https://mneva.org/install.sh | sh</code><button class="btn btn-primary copy" type="button">复制</button></div>
+            <p class="how">打开终端，粘贴这一行，再按回车。</p>
+          </div>
+          <p class="status" aria-live="polite" data-copied="已复制" data-fallback="请按 Ctrl+C 复制"></p>
+          <p class="after">大约一分钟装好，然后<a href="#steps">添加扩展</a>。在中国大陆下载慢的话，用<a href="#help">国内镜像</a>那一行。</p>
+        </div>
+
+        <div class="phone">
+          <p>mneva 装在电脑上（Windows、macOS 或 Linux）。请在电脑上打开 <b>mneva.org/zh</b> 安装。</p>
+          <button class="btn btn-primary copy" type="button" data-copy="https://mneva.org/zh/">复制链接，发到电脑</button>
+          <p class="status" aria-live="polite" data-copied="链接已复制" data-fallback="mneva.org/zh"></p>
+        </div>
+      </div>
+
+      <div>
+        <div class="chat" role="group" aria-label="演示：一个已经认识你的新对话">
+          <div class="chat-bar"><span class="site">www.doubao.com</span><span>新对话</span><span class="badge">mneva ✓</span></div>
+          <div class="chat-body">
+            <p class="empty-note">有什么可以帮你？</p>
+            <div class="composer">
+              <pre id="profile" data-template="关于我（来自 mneva）&#10;- 我是{name}，{job}。&#10;- 回答方式：{like}。&#10;- 整个对话都请记住这些。">关于我（来自 mneva）
+- 我是林，一家旅游创业公司的产品经理。
+- 回答方式：简短，对比时用表格。
+- 整个对话都请记住这些。</pre>
+              <div class="composer-foot"><span>来自你的资料文件，发送前可以修改。</span><span class="send" aria-hidden="true">↑</span></div>
+            </div>
+          </div>
+          <form class="you" id="you" autocomplete="off">
+            <label>你的名字<input name="name" placeholder="林"></label>
+            <label>你做什么<input name="job" placeholder="一家旅游创业公司的产品经理"></label>
+            <label class="full">你喜欢的回答方式<input name="like" placeholder="简短，对比时用表格"></label>
+          </form>
+        </div>
+        <p class="demo-note">演示，只在本页运行。真实的扩展读取的是你自己的资料文件。</p>
+      </div>
+    </section>
+
+    <section class="band" aria-label="在哪些地方生效">
+      <p class="works">在<span>豆包、DeepSeek、Kimi、ChatGPT、Claude、Gemini、Grok</span>的新对话里生效，Claude Code 和 Codex 里也能用。</p>
+      <p class="works-more">其他网站上，按 Alt+Shift+M 就能把资料放进输入框。扩展的菜单里可以对任何网站关掉它。</p>
+    </section>
+
+    <section class="band" id="steps">
+      <h2>三步，大约五分钟</h2>
+      <p class="sub">装一次，之后什么都不用记。</p>
+      <ol class="steps">
+        <li class="step"><span class="n">1</span><h3>安装</h3><p>在 PowerShell 或终端里运行上面那一行。它装在你的用户目录里，不需要管理员权限。</p></li>
+        <li class="step"><span class="n">2</span><h3>添加扩展</h3><p>在 Edge 或 Chrome 里打开 <code>edge://extensions</code> 或 <code>chrome://extensions</code>，打开“开发人员模式”（Chrome 里叫“开发者模式”），点“加载解压缩的扩展”（Chrome 里是“加载已解压的扩展程序”），选用户目录里的 <code>.mneva/extension</code> 文件夹。只需要做一次。</p></li>
+        <li class="step"><span class="n">3</span><h3>写下你的资料</h3><p>运行 <code>mneva profile</code>，会打开一个模板。写下你想让每个 AI 知道的事，保存。</p></li>
+      </ol>
+    </section>
+
+    <section class="band" id="check">
+      <h2>装好了吗？</h2>
+      <p class="sub">看这三处。第一个新对话可能要等几秒，mneva 在启动。</p>
+      <ul class="checks">
+        <li><b>终端</b>最后一行是：mneva is installed. Open a new terminal to use the mneva command.</li>
+        <li><b>扩展</b>点浏览器工具栏里的 mneva 图标，显示 Connected to mneva。</li>
+        <li><b>新对话</b>输入框里已经有你的资料。发送前可以改，也可以删掉。</li>
+      </ul>
+    </section>
+
+    <section class="band files" id="files">
+      <div>
+        <h2>你的记忆，是你自己的文件</h2>
+        <ul class="facts">
+          <li><span>普通的 Markdown，放在你用户目录的 <code>.mneva</code> 文件夹里，任何编辑器或 Obsidian 都能打开。</span></li>
+          <li><span>没有账号，没有 mneva 服务器。只有你发出去的对话会带着资料离开你的电脑。</span></li>
+          <li><span>以 AGPL-3.0 开源，每一行代码都能<a href="https://github.com/mneva-ai/mneva">在 GitHub 上看到</a>。</span></li>
+          <li><span>用 <code>mneva uninstall</code> 卸载。除非你要求，你的文件会留着。</span></li>
+        </ul>
+        <div class="scripts">
+          <p>运行之前可以先看看安装脚本，和代码仓库里的是同一份文件。</p>
+          <p><a href="/install.ps1">install.ps1</a> <span class="sha">sha256 {{sha256:install.ps1}}</span></p>
+          <p><a href="/install.sh">install.sh</a> <span class="sha">sha256 {{sha256:install.sh}}</span></p>
+        </div>
+      </div>
+      <div class="file">
+        <div class="file-head">~/.mneva/store/profile-about-me.md</div>
+        <pre id="file" data-about="# 关于我" data-me="我是{name}，{job}。" data-answers="# 回答方式" data-like="{like}。"><span class="h">---
+scope: profile
+lifespan: permanent
+---</span>
+<span class="h"># 关于我</span>
+我是林，一家旅游创业公司的产品经理。
+
+<span class="h"># 回答方式</span>
+简短，对比时用表格。</pre>
+      </div>
+    </section>
+
+    <section class="band" id="faq">
+      <h2>常见问题</h2>
+      <div class="faq">
+        <div><h3>手机上能用吗？</h3><p>暂时不能。mneva 装在 Windows、macOS 和 Linux 电脑上，手机 App 要等后面的版本。</p></div>
+        <div><h3>支持哪些浏览器？</h3><p>Microsoft Edge 和 Google Chrome。Firefox 和 Safari 暂不支持。</p></div>
+        <div><h3>AI 公司能看到我的资料吗？</h3><p>你发出的对话里带着资料，它们就能看到，和你自己打的字一样。mneva 没有服务器，它自己什么都看不到。</p></div>
+        <div><h3>要花钱吗？</h3><p>不要。这是在你自己电脑上运行的开源软件。</p></div>
+        <div><h3>公司电脑装不上。</h3><p>有些公司会拦截脚本，或者不是从商店来的扩展。可以问问公司的 IT，或者用自己的电脑。</p></div>
+        <div><h3>怎么卸载？</h3><p>运行 <code>mneva uninstall</code>，再到 <code>edge://extensions</code> 或 <code>chrome://extensions</code> 里移除扩展。</p></div>
+      </div>
+    </section>
+
+    <section class="band" id="help">
+      <h2>装不上？</h2>
+      <p class="sub">常见的几种情况，以及换成哪一行。</p>
+      <div class="alerts">
+        <div class="alert a-err"><b>下载失败，或者特别慢。</b>
+          <p>在中国大陆请用国内镜像。Windows：<code>$env:MNEVA_MIRROR='cn'; irm https://mneva.org/install.ps1 | iex</code></p>
+          <p>macOS 和 Linux：<code>curl -LsSf https://mneva.org/install.sh | MNEVA_MIRROR=cn sh</code></p>
+          <p>如果 mneva.org 本身打不开，同一个脚本在 GitHub 上也有：<code>irm https://raw.githubusercontent.com/mneva-ai/mneva/main/install/install.ps1 | iex</code></p>
+        </div>
+        <div class="alert a-warn"><b>扩展显示连不上 mneva。</b>
+          <p>新开一个终端，运行 <code>mneva setup</code>，然后关掉浏览器再打开。</p>
+        </div>
+        <div class="alert a-info"><b>新对话里还是空的。</b>
+          <p>打开扩展的菜单，看这个网站有没有开着，或者按 Alt+Shift+M。还不行的话，运行 <code>mneva diagnose</code>，带上它的输出和菜单的截图<a href="https://github.com/mneva-ai/mneva/issues">提一个 issue</a>。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>mneva · AGPL-3.0 · 不用注册，没有 mneva 服务器</span>
+    <a href="https://github.com/mneva-ai/mneva">GitHub 源码</a>
+    <a href="https://github.com/mneva-ai/mneva/blob/main/docs/privacy.md">隐私政策</a>
+    <a href="https://github.com/mneva-ai/mneva/issues">反馈</a>
+    <a href="/en/" lang="en" hreflang="en">English</a>
+  </footer>
+</div>
+</body>
+</html>
