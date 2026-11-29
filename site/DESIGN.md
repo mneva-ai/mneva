@@ -207,4 +207,4 @@ One shadow in the system, on the demo chat window only: `0 24px 48px -28px rgba(
 | 2026-11-28 | Demo you can type into as the hero | Founder's memorable thing: "I open a new chat and the AI already knows me" |
 | 2026-11-28 | `primary-on-tint` #0B6B40 added | `primary` on `primary-tint` measured 4.37:1, below 4.5:1 |
 | 2026-11-28 | Global audience, English default, zh second | Founder: the site is for AI users worldwide, not only mainland China and not only developers |
-| 2026-11-29 | Site built (PR C): hand-written `/en/` and `/zh/` pages, `/` chooses by browser language | Pages carry their full text so they work with JavaScript off; the phone block shows only on narrow touch screens (`max-width: 560px` and `pointer: coarse`), so a narrow desktop window still gets the install commands |
+| 2026-11-29 | Site built (PR C): hand-written `/en/` and `/zh/` pages, `/` chooses by browser language | Pages carry their full text so they work with JavaScript off; `/` picks the first of the browser's languages that is en or zh |

@@ -9,9 +9,17 @@
 <link rel="alternate" hreflang="en" href="https://mneva.org/en/">
 <link rel="alternate" hreflang="zh-CN" href="https://mneva.org/zh/">
 <link rel="alternate" hreflang="x-default" href="https://mneva.org/">
+<meta property="og:title" content="mneva: open a new chat, it already knows you">
+<meta property="og:description" content="Your profile as Markdown files on your own computer, in every new AI chat. Open source, no account.">
+<meta property="og:url" content="https://mneva.org/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mneva.org/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F3F4F1">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<script>location.replace((navigator.languages || [navigator.language]).some(function (l) { return /^zh\b/i.test(l); }) ? "/zh/" : "/en/")</script>
+<script>location.replace(/^zh\b/i.test((navigator.languages || [navigator.language]).filter(function (l) { return /^(en|zh)\b/i.test(l); })[0] || "") ? "/zh/" : "/en/")</script>
 <link rel="stylesheet" href="/site.css">
 </head>
 <body>

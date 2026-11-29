@@ -57,6 +57,15 @@ def test_pages_show_the_mneva_org_commands(built: Path) -> None:
             assert command in html, (page, command)
 
 
+def test_pages_quote_the_scripts_real_last_line(built: Path) -> None:
+    # "Did it work?" quotes the success line; it must change with the scripts.
+    line = "mneva is installed. Open a new terminal to use the mneva command."
+    for name in ("install.ps1", "install.sh"):
+        assert line in (REPO / "install" / name).read_text(encoding="utf-8"), name
+    for page in PAGES:
+        assert line in (built / page).read_text(encoding="utf-8"), page
+
+
 def test_pages_load_nothing_from_other_hosts(built: Path) -> None:
     for path in built.rglob("*"):
         if path.suffix not in {".html", ".css"}:
