@@ -36,6 +36,7 @@ A website at mneva.org becomes the install entry for ordinary users, and the ins
 
 ## User stories
 
+- (Site audience, founder 2026-11-28 during /design-consultation: people worldwide who use AI daily, mostly non-developers; English is the default language and Chinese the second. The mainland stories below stay because the zh page and week-1 channels serve them.)
 - As an office worker in mainland China who uses Doubao, DeepSeek or Kimi in Edge, I want to install mneva from one page in Chinese without opening GitHub, so that new chats know who I am.
 - As a privacy-minded developer, I want to find the source and the privacy policy from the site, so that I can check that nothing leaves my machine.
 - As a Chrome user before the Chrome listing is live, I want clear unpacked-loading steps, so that I am not stuck.
@@ -576,7 +577,7 @@ DX DUAL VOICES — CONSENSUS TABLE [subagent-only]:
 | 11 | Design | D-1 terminal first, extension second | Mechanical | P5 | store extension needs host | extension first (subagent) |
 | 12 | Design | D-2..D-5, D-7 states, teaching, JS list, paths, DESIGN.md minimum | Mechanical | P1, P5 | implementer ambiguity | none |
 | 13 | Design | D-6 reject ink-on-paper motif | Mechanical | P5 | slop calibration look | subagent motif |
-| 14 | Design | Demo strip from recorded real UI | Mechanical | P5 | drawn mock reads fake | illustration |
+| 14 | Design | Demo strip from recorded real UI | Mechanical, superseded | P5 | superseded on 2026-11-28 by the founder-approved design: a typeable demo chat rendered as live text (site/DESIGN.md, components: demo chat) | illustration |
 | 15 | Eng | Split into PRs A, B, C | Mechanical | P3 | 26 files, never reduce | one PR |
 | 16 | Eng | ENG-1 `--upgrade` + min version | Mechanical | P1 | 0.7.x users stuck | none |
 | 17 | Eng | ENG-2 upload-then-release sequence | Mechanical | P5 | IDs only after upload | rebuild after IDs |

@@ -146,6 +146,8 @@ Scale: display 44 to 84px, section 32 to 48px, step headings 22px, lede 21px, bo
 
 Font budget: about 80 KB of woff2 total; the page's first load stays under 200 KB.
 
+Licences, checked 2026-11-28 against each project's own licence file: Bricolage Grotesque (`ateliertriay/bricolage` OFL.txt), JetBrains Mono (`JetBrains/JetBrainsMono` OFL.txt) and Noto Sans CJK (`notofonts/noto-cjk` Sans/LICENSE) declare no Reserved Font Name, so subsets may keep their names. Source Sans 3 (`adobe-fonts/source-sans` LICENSE.md) reserves the name "Source": a subset is a Modified Version under OFL 1.1, so the subset file's internal family name must be changed (use `mneva Text`), and the CSS `font-family` uses that name. Ship each licence file next to the fonts in `site/fonts/`.
+
 ## Layout
 
 - Max width 1180px with 24px side margins.
