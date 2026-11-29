@@ -40,6 +40,8 @@ Read these three, in order, then start. **Do not pre-explore the codebase.**
 
 **Amended 2026-10-20 (founder decided, after three grilling rounds).** Other people will install mneva: ordinary workers who mostly use AI through web, desktop and phone apps, some in mainland China. The target now includes them, and their profile must keep itself current with only an occasional accept click. Plan in three releases: one-line install plus Chrome and Edge store listings; opt-in recording of web chats plus Claude Code, Codex or DeepSeek-key learning plus review in the extension; writing the accepted profile into each site's account settings so phone apps get it. Desktop app, landing page and Reddit outreach still stay out (the README is the install entry point). Validation adds one real ordinary user per release on top of dogfooding. This widens 7/31 rather than reviving 5/25: the Markdown-owned, no-account differentiators stay. Spec: `.claude/specs/p1-web-users.spec.md`.
 
+**Amended 2026-11-28 (founder decided in grilling, gated by gstack /autoplan which returned go).** Direct public beta, no invite gate. A website at mneva.org (Cloudflare Pages, bilingual, mneva's own design system, not the Claude brand) becomes the install entry for ordinary users, and the install scripts are served from it so mainland users never need GitHub. GitHub stays linked but is not the primary button. Public opening waits for the Edge Add-ons listing (if review passes 3 weeks, open with unpacked loading and add the store link later), verified Doubao plus new DeepSeek and Kimi adapters, and 0.8.0 on the mainland mirrors. Week 1 on the founder's X, Jike, Xiaohongshu, V2EX; Show HN in week 2. Site analytics only, cookieless; the product stays telemetry-free. Reddit outreach and a desktop app stay out. Spec and full review: `.claude/specs/p1-public-beta.spec.md`.
+
 **Positioning:**
 
 > Your AI memory is your own Markdown files. It follows the repo, goes into git, opens in Obsidian, gets reviewed in a PR. No account, no cloud.
@@ -60,6 +62,10 @@ Read these three, in order, then start. **Do not pre-explore the codebase.**
 4. **Providers stay behind `providers/base.py`.** A provider only implements `complete(prompt, *, max_tokens) -> str`. No provider-specific logic leaks into `synth.py` / `distill.py`.
 5. **MCP tools return a dict with a human-readable `summary` key**, so the AI client can say "I remembered that" rather than echoing an opaque id.
 6. **No telemetry without an explicit user action.** `diagnose --share` is opt-in and user-initiated. Keep it that way.
+
+## Design System
+
+Read `site/DESIGN.md` before visual or UI work on the mneva.org site (and the extension popup): it defines the fonts, colors, spacing and direction. Ask the founder before departing from it; flag code that doesn't match it in review or QA. It overrides the workspace-level Claude brand protocol in `D:\AI\CLAUDE.md` for this repo, because mneva is not an Anthropic product (founder decision, 2026-11-28).
 
 ## Health Stack
 
@@ -90,7 +96,7 @@ Bump `src/mneva/__init__.py`, update `CHANGELOG.md`, PR into `main`. CI (`.githu
 3. **Truncating pytest output.** `pytest.ini` sets `-ra -q`, so the `N passed` line is the **last** line. Piping through `tail`/`grep` silently swallows it and makes a green run look empty.
 4. **Treating the SQLite index as durable.** It is rebuilt from Markdown. Never write data that exists only in the index.
 5. **Using `google.generativeai`.** EOL upstream; removed in `## [Unreleased]` (post-0.2.2). The provider now uses `google-genai` (`genai.Client(...)` → `client.models.generate_content(model=…, contents=…, config=types.GenerateContentConfig(…))`).
-6. **Re-proposing the non-technical beachhead** (desktop app, landing page, Reddit outreach) as if 5/25 were still in force. It was reversed on 7/31 — see `## Current Strategy` and the progress log. Web and phone users are in scope since 2026-10-20, but those three items still are not.
+6. **Re-proposing the non-technical beachhead** (desktop app, Reddit outreach) as if 5/25 were still in force. It was reversed on 7/31 — see `## Current Strategy` and the progress log. Web and phone users are in scope since 2026-10-20, and since 2026-11-28 the mneva.org website is too (it is the install entry), but those two items still are not.
 7. **Adding a column to `Indexer` and assuming it lands.** `_init_schema()` uses `CREATE TABLE IF NOT EXISTS`, so on an existing database a new column is a **silent no-op**. There is no `ALTER TABLE` and, as of this writing, no rebuild path. Any new indexed field needs a schema version + `rebuild()` from `store.iter_records()`.
 8. **Post-filtering search results.** `Indexer.search()` filters in SQL *before* BM25 ranking. Filtering after retrieval breaks `top_k` — you ask for k and get fewer.
 9. **Trusting a local green run on stale dependencies.** CI installs the newest versions `pyproject.toml` allows; local site-packages lag. On 2026-10-16 click 8.5 broke mypy in CI while local click 8.3.3 passed. Before pushing, run mypy + the CI pytest command in a fresh venv outside the repo (`python -m venv <scratch>/venv && <scratch>/venv/Scripts/pip install -e ".[dev]"`). Also: `gh pr checks --watch` exits 0 at once if no checks are registered yet, so wait for them to appear first.
