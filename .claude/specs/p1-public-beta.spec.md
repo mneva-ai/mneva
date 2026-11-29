@@ -25,7 +25,7 @@ A website at mneva.org becomes the install entry for ordinary users, and the ins
 5. **Install scripts from mneva.org**: `install/` stays the only source; the site build copies the files. README (EN, zh-CN) and the site show the mneva.org commands.
 6. **Website**: one bilingual page (zh-CN, EN), mneva's own visual system from `/design-consultation` (not the Claude brand protocol, which would imply Anthropic made mneva). Install is the primary action; the GitHub link sits in an open-source and privacy section and the footer.
 7. **Signals**: Cloudflare Web Analytics on the site only (cookieless); PyPI downloads; store install counts; GitHub Issues; a permanent WeCom (企业微信) group code (ordinary WeChat group QRs expire after about 7 days; the founder's personal QR stays off a public page) (T3).
-8. **Launch**: once the Edge listing is live (if review passes 3 weeks after submission, open with unpacked loading and announce the store link when it lands, T1) and 0.8.0 has synced to the Tsinghua and Tencent mirrors. Week 1, all at once (founder D9, 2026-11-28, replaces the earlier Chinese-first order): the founder's X, Jike, Xiaohongshu, V2EX and Show HN (Claude drafts, the founder posts). The mainland adapters still land before the first store submission, but the mainland tester's checks (criteria 5 and 9) gate only the Chinese-channel posts, not the whole launch.
+8. **Launch**: once the Edge listing is live (if review passes 3 weeks after submission, open with unpacked loading and announce the store link when it lands, T1) and 0.8.0 has synced to the Tsinghua and Tencent mirrors. Week 1, all at once (founder D9, 2026-11-28, replaces the earlier Chinese-first order): the founder's X, Jike, Xiaohongshu, V2EX, Show HN and Product Hunt (founder, 2026-11-28) (Claude drafts every post and the Product Hunt listing: tagline, description, first comment, gallery images at 1270x760 and a 240x240 thumbnail from the site; the founder posts and launches). The mainland adapters still land before the first store submission, but the mainland tester's checks (criteria 5 and 9) gate only the Chinese-channel posts, not the whole launch.
 
 ### Why not the alternatives
 
@@ -81,7 +81,7 @@ Reddit outreach, desktop app, accounts, product telemetry, Release 2 features (w
 
 ## Owner actions (the founder; Claude never logs in, pays or enters keys)
 
-Namecheap DNS to Cloudflare, Cloudflare Pages project and Web Analytics, Edge Partner Center draft and submission (note the extension ID the draft shows), Chrome developer account (one-time fee) and submission, a WeCom permanent group code (confirm WeCom registration works from the US; fall back to a WeChat Official Account if not), 2FA on Namecheap, Cloudflare, GitHub and PyPI, posting on each platform.
+Product Hunt maker account and launch-day choice, Namecheap DNS to Cloudflare, Cloudflare Pages project and Web Analytics, Edge Partner Center draft and submission (note the extension ID the draft shows), Chrome developer account (one-time fee) and submission, a WeCom permanent group code (confirm WeCom registration works from the US; fall back to a WeChat Official Account if not), 2FA on Namecheap, Cloudflare, GitHub and PyPI, posting on each platform.
 
 **Mainland tester (owner to name):** Phase 1b (fetch mneva.org and both scripts), acceptance criterion 5 (install with GitHub blocked) and criterion 9 (Doubao, DeepSeek, Kimi inserts) all need someone on a mainland network with a Windows PC and Edge. The founder names this person before PR A's store submission.
 
