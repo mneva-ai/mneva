@@ -25,7 +25,7 @@ A website at mneva.org becomes the install entry for ordinary users, and the ins
 5. **Install scripts from mneva.org**: `install/` stays the only source; the site build copies the files. README (EN, zh-CN) and the site show the mneva.org commands.
 6. **Website**: one bilingual page (zh-CN, EN), mneva's own visual system from `/design-consultation` (not the Claude brand protocol, which would imply Anthropic made mneva). Install is the primary action; the GitHub link sits in an open-source and privacy section and the footer.
 7. **Signals**: Cloudflare Web Analytics on the site only (cookieless); PyPI downloads; store install counts; GitHub Issues; a permanent WeCom (企业微信) group code (ordinary WeChat group QRs expire after about 7 days; the founder's personal QR stays off a public page) (T3).
-8. **Launch**: once the Edge listing is live (if review passes 3 weeks after submission, open with unpacked loading and announce the store link when it lands, T1) and 0.8.0 has synced to the Tsinghua and Tencent mirrors. Week 1: the founder's X, Jike, Xiaohongshu, V2EX (Claude drafts, the founder posts). Week 2: Show HN, after install fixes from week 1.
+8. **Launch**: once the Edge listing is live (if review passes 3 weeks after submission, open with unpacked loading and announce the store link when it lands, T1) and 0.8.0 has synced to the Tsinghua and Tencent mirrors. Week 1, all at once (founder D9, 2026-11-28, replaces the earlier Chinese-first order): the founder's X, Jike, Xiaohongshu, V2EX and Show HN (Claude drafts, the founder posts). The mainland adapters still land before the first store submission, but the mainland tester's checks (criteria 5 and 9) gate only the Chinese-channel posts, not the whole launch.
 
 ### Why not the alternatives
 
@@ -614,6 +614,8 @@ DX DUAL VOICES — CONSENSUS TABLE [subagent-only]:
 Founder gate D2 (2026-11-28): A, approve as-is; T1 to T6 settled as recommended (T1 3-week fallback, T2 Chinese channels first, T3 WeCom permanent group code, T4 subset headline font with system body fonts, T5 `mneva profile`, T6 `mneva uninstall`).
 
 VERDICT: GO, conditional. No CEO finding says the beta should not happen now. Every blocking eng and DX finding has a fix written into this spec. Launch stays gated on criteria 2 (mainland reach), 8 (mirrors), 9 (mainland adapters).
+
+Founder D9 (2026-11-28): launch to all channels in week 1; T2 is superseded.
 
 **UNRESOLVED DECISIONS:**
 - Mainland tester not yet named (owner action, blocks Phase 1b and criteria 5 and 9, not the build)
