@@ -26,7 +26,7 @@ When the zh headlines change, rebuild the Chinese font subset (the test fails un
 ## Cloudflare Pages (founder sets this up)
 
 - Connect the GitHub repo, production branch `main`, preview deployments for pull requests.
-- Build command `python site/build.py`, build output directory `site/dist`, root directory empty (the repo root, so the build can read `install/`).
+- Build command `python3 site/build.py`, build output directory `site/dist`, root directory empty (the repo root, so the build can read `install/`). Set the environment variable `PYTHON_VERSION` to `3.12` so the build image does not change Python under us; `build.py` uses the standard library only.
 - Custom domain `mneva.org`; turn on DNSSEC.
 - Web Analytics: switch it on in the Pages project. Cloudflare then adds its cookieless beacon (`static.cloudflareinsights.com`) to the pages, which the CSP already allows. No token goes into this repo.
 
@@ -41,5 +41,10 @@ The page describes mneva 0.8.0, not 0.7.1. Each of these must be true before the
 | `mneva uninstall` removes it and keeps your files | PR B (T6) |
 | Rerunning the install command upgrades an old install | PR B (`--upgrade` and minimum version) |
 | `mneva.org/install.ps1` and `/install.sh` load in mainland China | Phase 1b check by the mainland tester |
+| "Did it work?" quotes the scripts' last line (`mneva is installed. Open a new terminal...`) | Pinned by `test_pages_quote_the_scripts_real_last_line`; if PR B rewrites the end lines, update both pages |
+| "Did it work?" quotes the popup's `Connected to mneva` | PR A may translate the popup (zh_CN); update the zh page to match |
+| `install.ps1` and `install.sh` arrive as `text/plain` | Post-deploy check in PR B (`curl -I`): Cloudflare's docs say `_headers` overrides default headers but do not name Content-Type |
 
 When the Edge listing is live, replace step 2 (load unpacked) on both pages with the store link, and keep the unpacked steps for Chrome until the Chrome listing is live. The WeCom group code goes into the feedback links when the founder has it.
+
+Not built yet, though the spec asks for them: real screenshots for "Did it work?" and for opening PowerShell or Terminal (need the store build and 0.8.0 to capture), the WeCom group code, and a privacy page on mneva.org itself (the Privacy link goes to GitHub, which is slow or blocked in mainland China). The link-preview images `og-en.png` and `og-zh.png` are screenshots of the first screen; the Product Hunt gallery images come later.
