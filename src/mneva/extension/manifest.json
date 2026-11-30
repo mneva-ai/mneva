@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "mneva",
-  "version": "0.3.0",
-  "description": "Start every new AI chat with your own mneva profile, read from your computer.",
+  "version": "0.4.0",
+  "default_locale": "en",
+  "description": "__MSG_extDescription__",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoc24FObrDWNfetweVsiKKm7aeSZ9dTdmf2JxEhr+v/n0AVG6cxKf7VD+gbSvS3LJlkylwhKlCGa5U+w34NwsbCH8JiXaHsabojyiHSEWFOG9JvgXDZfuhgbeLEOHDovrQPd6/VWl7ojD6KZUmqWahn1yo1Vg8mdYOtDAeeItl+bs8/6LkFqsUGZaYBw7cy9EgXCczno38alUXbJ50A9vfPH/niupsNbQUWKb88DLBq91qaxijm02m8RDe60ILeV3VBYTChlGVBifIt0zfwLqkCUuo7W2m+saOy0mhhG9k3rnSY0DQQO3biP5jK6gLvqo1V5OlrA5Msgg6F4PNEt0ZwIDAQAB",
   "permissions": ["nativeMessaging", "storage", "activeTab", "scripting"],
   "host_permissions": [
@@ -10,7 +11,10 @@
     "https://claude.ai/*",
     "https://gemini.google.com/*",
     "https://grok.com/*",
-    "https://www.doubao.com/*"
+    "https://chat.deepseek.com/*",
+    "https://www.doubao.com/*",
+    "https://www.kimi.com/*",
+    "https://www.kimi.ai/*"
   ],
   "background": {"service_worker": "background.js"},
   "content_scripts": [
@@ -20,7 +24,10 @@
         "https://claude.ai/*",
         "https://gemini.google.com/*",
         "https://grok.com/*",
-        "https://www.doubao.com/*"
+        "https://chat.deepseek.com/*",
+        "https://www.doubao.com/*",
+        "https://www.kimi.com/*",
+        "https://www.kimi.ai/*"
       ],
       "js": ["content.js"],
       "run_at": "document_idle"
@@ -30,7 +37,7 @@
   "commands": {
     "insert-profile": {
       "suggested_key": {"default": "Alt+Shift+M"},
-      "description": "Insert your mneva profile into the focused text field"
+      "description": "__MSG_insertCommand__"
     }
   }
 }

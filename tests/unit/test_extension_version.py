@@ -11,14 +11,16 @@ import json
 
 from mneva.native_host import EXTENSION_DIR
 
-VERSION = "0.3.0"
-FILES_SHA256 = "dce6049bd1046e3b5dcafc44c60846c1cc48e9426a7e5a76e506c8b401065d8f"
+VERSION = "0.4.0"
+FILES_SHA256 = "49c74145b3a882803078e6e7ba759d8c034236481e58203922e0f890f0625c31"
 
 
 def _files_sha256() -> str:
     digest = hashlib.sha256()
-    for path in sorted(p for p in EXTENSION_DIR.iterdir() if p.is_file()):
-        digest.update(path.name.encode("utf-8") + b"\0" + path.read_bytes().replace(b"\r\n", b"\n"))
+    # Every file, translations in _locales/ included.
+    for path in sorted(p for p in EXTENSION_DIR.rglob("*") if p.is_file()):
+        name = path.relative_to(EXTENSION_DIR).as_posix()
+        digest.update(name.encode("utf-8") + b"\0" + path.read_bytes().replace(b"\r\n", b"\n"))
     return digest.hexdigest()
 
 

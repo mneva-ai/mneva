@@ -45,6 +45,15 @@ jobs:
         with:
           name: dist
           path: dist/
+      # The zip to upload to the Chrome Web Store and Edge Add-ons. Kept out of
+      # dist/, which the publish job sends to PyPI as it is. Attach it to the
+      # GitHub release by hand (gh release create ... <zip>).
+      - name: Build the store extension zip
+        run: python store/build.py store-dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: store-dist/
 
   publish:
     needs: build

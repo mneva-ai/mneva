@@ -32,12 +32,30 @@ pytestmark = [
 COMPOSER_PAGE = """<!doctype html><html><body>
 <form><div class="ProseMirror" contenteditable="true" style="width:600px;height:80px">{text}</div></form>
 </body></html>"""
-WAIT_MS = 6000
+# The first request starts the host: about 8 s on Windows with Python 3.14.
+WAIT_MS = 20000
 
 
 @pytest.fixture
 def extension_dir(request: pytest.FixtureRequest, tmp_path: Path, tmp_mneva_home: Path) -> Path:
-    if getattr(request, "param", None) != "outdated":
+    variant = getattr(request, "param", None)
+    if variant in ("unregistered", "other-id"):
+        copy = tmp_path / variant
+        shutil.copytree(native_host.EXTENSION_DIR, copy)
+        if variant == "unregistered":
+            # A host name nobody registered: Chrome's "not found", as on a
+            # computer where mneva was never set up. Leaves the real
+            # registration alone.
+            script = copy / "background.js"
+            text = script.read_text(encoding="utf-8")
+            script.write_text(text.replace(f'"{native_host.HOST_NAME}"', '"org.mneva.e2e_missing"'), "utf-8")
+        else:
+            # Without its key the copy gets an ID the host does not allow.
+            manifest = json.loads((copy / "manifest.json").read_text(encoding="utf-8"))
+            del manifest["key"]
+            (copy / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        return copy
+    if variant != "outdated":
         return native_host.EXTENSION_DIR
     # The browser runs one copy while `mneva setup` has put a newer one where
     # the host reports from.
@@ -65,7 +83,8 @@ def browser(tmp_path: Path, tmp_mneva_home: Path, extension_dir: Path) -> Iterat
             str(tmp_path / "chrome-profile"),
             channel="chromium",
             headless=True,
-            args=[f"--disable-extensions-except={ext}", f"--load-extension={ext}"],
+            # English UI whatever the OS language, so the popup text is known.
+            args=[f"--disable-extensions-except={ext}", f"--load-extension={ext}", "--lang=en-US"],
             env={**os.environ, "MNEVA_HOME": str(tmp_mneva_home)},
         )
         # As for a real "Load unpacked" user. Without it Chromium disables a
@@ -92,8 +111,9 @@ def _composer_text(
 ) -> str:
     page = context.new_page()
     body = page_html or COMPOSER_PAGE.format(text=prefilled)
+    origin = "/".join(url.split("/")[:3])
     page.route(
-        "https://chatgpt.com/**",
+        f"{origin}/**",
         lambda route: route.fulfill(content_type="text/html", body=body),
     )
     page.goto(url)
@@ -132,6 +152,107 @@ def test_composer_with_text_is_left_alone(browser: Any) -> None:
     text = _composer_text(browser, "https://chatgpt.com/", prefilled="my own question")
 
     assert text == "my own question"
+
+
+TEXTAREA_PAGE = """<!doctype html><html><body>
+<textarea id="box" style="width:600px;height:80px"></textarea></body></html>"""
+# Kimi's editor (Lexical) takes a line break only as a beforeinput event;
+# a plain contenteditable ignores a synthetic one, so this fixture plays the
+# editor's part. Without the event the lines would run together.
+KIMI_PAGE = """<!doctype html><html><body>
+<div class="chat-input-editor" id="box" contenteditable="true" style="width:600px;height:80px"></div>
+<script>
+document.getElementById("box").addEventListener("beforeinput", (e) => {
+  if (e.inputType === "insertLineBreak" && !e.isTrusted) document.execCommand("insertLineBreak");
+});
+</script></body></html>"""
+MAINLAND_SITES = [
+    ("https://chat.deepseek.com/", "https://chat.deepseek.com/a/chat/s/1234", TEXTAREA_PAGE),
+    ("https://www.doubao.com/chat/", "https://www.doubao.com/chat/1234", TEXTAREA_PAGE),
+    ("https://www.kimi.com/", "https://www.kimi.com/chat/1234", KIMI_PAGE),
+    ("https://www.kimi.ai/", "https://www.kimi.ai/chat/1234", KIMI_PAGE),
+]
+
+
+def _box_text(context: Any, url: str, html: str) -> str:
+    page = context.new_page()
+    origin = "/".join(url.split("/")[:3])
+    page.route(f"{origin}/**", lambda route: route.fulfill(content_type="text/html", body=html))
+    page.goto(url)
+    read = "() => { const b = document.getElementById('box'); return b.value ?? b.innerText; }"
+    with contextlib.suppress(Exception):
+        page.wait_for_function(f"() => ({read})().includes('E2E-PROFILE')", timeout=WAIT_MS)
+    text: str = page.evaluate(read)
+    page.close()
+    return text
+
+
+@pytest.mark.parametrize(("new_chat", "old_chat", "html"), MAINLAND_SITES)
+def test_mainland_sites_get_the_profile_once_with_its_line_breaks(
+    browser: Any, new_chat: str, old_chat: str, html: str
+) -> None:
+    text = _box_text(browser, new_chat, html)
+
+    assert text.count("E2E-PROFILE-我") == 1
+    # The brief is a heading plus the record; joined lines would mean the
+    # editor dropped every "\n".
+    assert len([line for line in text.splitlines() if line.strip()]) >= 2, text
+    assert "E2E-PROFILE" not in _box_text(browser, old_chat, html)
+
+
+def _extension_url(context: Any, path: str) -> str:
+    worker = _service_worker(context)
+    return worker.url.rsplit("/", 1)[0] + "/" + path
+
+
+def test_popup_says_connected_and_shows_the_last_insert(browser: Any) -> None:
+    assert _composer_text(browser, "https://chatgpt.com/").count("E2E-PROFILE") == 1
+    popup = browser.new_page()
+    popup.goto(_extension_url(browser, "popup.html"))
+    popup.wait_for_function("() => document.getElementById('status').className === 'ok'", timeout=WAIT_MS)
+
+    assert popup.inner_text("#status").startswith("Connected to mneva ")
+    assert "Profile added" in popup.inner_text("#sites")
+
+
+def test_missing_chat_box_shows_in_the_popup(browser: Any) -> None:
+    page = browser.new_page()
+    page.route("https://claude.ai/**", lambda r: r.fulfill(content_type="text/html", body="<p>changed</p>"))
+    page.goto("https://claude.ai/new")
+    page.wait_for_timeout(23000)  # the content script waits 20 s after load for a chat box
+    popup = browser.new_page()
+    popup.goto(_extension_url(browser, "popup.html"))
+    popup.wait_for_selector("#sites small.bad", timeout=WAIT_MS)
+
+    assert "Chat box not found" in popup.inner_text("#sites")
+
+
+@pytest.mark.parametrize("extension_dir", ["unregistered"], indirect=True)
+def test_without_mneva_the_start_page_opens_and_the_popup_says_so(browser: Any) -> None:
+    start = next((p for p in browser.pages if p.url.endswith("/start.html")), None)
+    if start is None:
+        start = browser.wait_for_event("page", timeout=WAIT_MS)
+    start.wait_for_load_state()
+    assert "install mneva" in start.inner_text("h1")
+    assert "irm https://mneva.org/install.ps1 | iex" in start.inner_text("body")
+
+    popup = browser.new_page()
+    popup.goto(_extension_url(browser, "popup.html"))
+    popup.wait_for_function("() => document.getElementById('status').className === 'bad'", timeout=WAIT_MS)
+    assert "not installed" in popup.inner_text("#status")
+    assert popup.get_attribute("#status a", "href").endswith("/start.html")
+
+
+@pytest.mark.parametrize("extension_dir", ["other-id"], indirect=True)
+def test_extension_the_host_does_not_allow_is_told_to_upgrade(browser: Any) -> None:
+    # What a store install meets on a computer with an older mneva: the
+    # registered host lists only the IDs that version knew.
+    popup = browser.new_page()
+    popup.goto(_extension_url(browser, "popup.html"))
+    popup.wait_for_function("() => document.getElementById('status').className === 'bad'", timeout=WAIT_MS)
+
+    assert "mneva upgrade" in popup.inner_text("#status")
+    assert not [p for p in browser.pages if p.url.endswith("/start.html")]
 
 
 def _service_worker(context: Any) -> Any:

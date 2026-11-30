@@ -227,16 +227,28 @@ def install_extension(*, dry_run: bool = False) -> tuple[Path, bool]:
     data root stays put and changes only when setup refreshes it.
     """
     target = mneva_home() / "extension"
-    shipped = {p.name: p for p in EXTENSION_DIR.iterdir() if p.is_file()}
+    # Subfolders too: the translations live in _locales/<lang>/, and Chrome
+    # refuses to load an extension whose default locale folder is missing.
+    shipped = {
+        p.relative_to(EXTENSION_DIR): p
+        for p in EXTENSION_DIR.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts
+    }
     changed = False
-    for name, source in sorted(shipped.items()):
-        changed |= _write_if_changed(target / name, source.read_bytes(), dry_run=dry_run)
+    for rel, source in sorted(shipped.items()):
+        changed |= _write_if_changed(target / rel, source.read_bytes(), dry_run=dry_run)
     if target.is_dir():
-        for leftover in target.iterdir():
-            if leftover.is_file() and leftover.name not in shipped:
+        # Deepest first, so a folder is empty by the time it is checked.
+        for leftover in sorted(target.rglob("*"), key=lambda p: len(p.parts), reverse=True):
+            rel = leftover.relative_to(target)
+            if leftover.is_file() and rel not in shipped:
                 changed = True
                 if not dry_run:
                     leftover.unlink()
+            elif leftover.is_dir() and not any(s.parts[: len(rel.parts)] == rel.parts for s in shipped):
+                changed = True
+                if not dry_run:
+                    leftover.rmdir()
     return target, changed
 
 

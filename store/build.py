@@ -1,6 +1,7 @@
 """Build the extension zip to upload to the Chrome Web Store and Edge Add-ons.
 
     python store/build.py            -> dist/mneva-extension-<version>.zip
+    python store/build.py <folder>   -> <folder>/mneva-extension-<version>.zip
 
 The dev copy's manifest carries `key` so an unpacked install keeps the ID the
 native host allows. Both stores reject `key` and assign their own ID, so the
@@ -9,6 +10,7 @@ upload drops it; every other file goes in unchanged.
 from __future__ import annotations
 
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -32,8 +34,13 @@ def build(source: Path, out: Path) -> Path:
 
 
 def main() -> None:
+    # Optional output folder: the release workflow keeps the zip out of dist/,
+    # which goes to PyPI as it is.
+    out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "dist"
     version = json.loads((EXTENSION / "manifest.json").read_text(encoding="utf-8"))["version"]
-    out = build(EXTENSION, REPO / "dist" / f"mneva-extension-{version}.zip")
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        raise SystemExit(f"manifest version {version!r} is not X.Y.Z")
+    out = build(EXTENSION, out_dir / f"mneva-extension-{version}.zip")
     print(out)
 
 
