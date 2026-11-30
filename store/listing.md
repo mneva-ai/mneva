@@ -52,7 +52,7 @@ Keep the user's AI profile in sync across AI chat sites: insert the profile, rea
 - **storage:** Stores the user's per-site on/off switches, the last insert result per site (local only, shown in the popup), and a marker that prevents repeated reloads after the local copy updates.
 - **scripting:** Inserts the profile into the focused text field when the user presses Alt+Shift+M, and starts the content script in AI tabs that were already open at install time.
 - **activeTab:** Limits the Alt+Shift+M insert to the tab the user is in.
-- **Host permissions (chatgpt.com, claude.ai, gemini.google.com, grok.com, chat.deepseek.com, www.doubao.com, www.kimi.com, www.kimi.ai):** The content script finds the chat input on these sites (Kimi serves the same app at its mainland and international addresses) to place the profile in a new chat. No other sites.
+- **Host permissions (chatgpt.com, claude.ai, gemini.google.com, grok.com, chat.deepseek.com, www.doubao.com, www.kimi.com, www.kimi.ai):** The content script finds the chat input on these sites (Kimi serves the same app at www.kimi.com and www.kimi.ai) to place the profile in a new chat. No other sites.
 - **Remote code:** None. All code ships in the package.
 
 ## Data usage disclosures (Chrome dashboard)

@@ -4,7 +4,7 @@
 
 ### Added
 - Browser extension 0.4.0 works on DeepSeek (chat.deepseek.com) and Kimi
-  (www.kimi.com and the international www.kimi.ai) as well. Kimi's editor
+  (www.kimi.com, and www.kimi.ai, which serves the same app) as well. Kimi's editor
   drops line breaks from inserted text and turns a long paste into a file
   upload, so the profile goes in line by line there; checked on the live
   site with a 3400 character profile. DeepSeek and Doubao are not yet

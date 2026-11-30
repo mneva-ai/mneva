@@ -36,8 +36,8 @@
   // Kimi's editor (Lexical) drops "\n" from inserted text, and turns a paste
   // over roughly 2000 characters into a file upload, so it gets the profile
   // line by line with a line break event in between (checked 2026-11-29 on
-  // a 3500 character text). kimi.com is the mainland site, kimi.ai the
-  // international one; both serve the same app.
+  // a 3500 character text). www.kimi.ai serves the same app as www.kimi.com
+  // and does not redirect to it, so both are listed.
   const KIMI = {
     composer: '.chat-input-editor[contenteditable="true"]',
     // "/" starts a chat; an existing one is "/chat/<id>".
