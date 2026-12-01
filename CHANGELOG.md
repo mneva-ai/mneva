@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
 ### Added
 - Browser extension 0.4.0 works on DeepSeek (chat.deepseek.com) and Kimi
   (www.kimi.com, and www.kimi.ai, which serves the same app) as well. Kimi's editor
