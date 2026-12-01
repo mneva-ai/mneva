@@ -144,9 +144,9 @@ Faces and sources (all self-hosted as subset woff2 from mneva.org; nothing loads
 
 Scale: display 44 to 84px, section 32 to 48px, step headings 22px, lede 21px, body 18px, label 13px, mono 14 to 16px. Levels differ by size first, then weight; display never exceeds 84px.
 
-Font budget: about 80 KB of woff2 total; the page's first load stays under 200 KB.
+Font budget: about 80 KB of woff2 total; the page's first load stays under 200 KB. Measured 2026-11-29: 69 KB of fonts on `/en/` (Bricolage 32, mneva Text 19, JetBrains Mono 18), 83 KB on `/zh/` (plus the Chinese headline subset, 14); first load about 102 KB and 117 KB. To fit, the Bricolage subset fixes `opsz` at 96, keeps `wght` 700 to 800 and `wdth` 75 to 90, and covers ASCII only (it sets fixed headline copy); JetBrains Mono is 400 only.
 
-Licences, checked 2026-11-28 against each project's own licence file: Bricolage Grotesque (`ateliertriay/bricolage` OFL.txt), JetBrains Mono (`JetBrains/JetBrainsMono` OFL.txt) and Noto Sans CJK (`notofonts/noto-cjk` Sans/LICENSE) declare no Reserved Font Name, so subsets may keep their names. Source Sans 3 (`adobe-fonts/source-sans` LICENSE.md) reserves the name "Source": a subset is a Modified Version under OFL 1.1, so the subset file's internal family name must be changed (use `mneva Text`), and the CSS `font-family` uses that name. Ship each licence file next to the fonts in `site/fonts/`.
+Licences, checked 2026-11-28 against each project's own licence file: Bricolage Grotesque (`ateliertriay/bricolage` OFL.txt) and JetBrains Mono (`JetBrains/JetBrainsMono` OFL.txt) declare no Reserved Font Name, so subsets may keep their names. Source Sans 3 (`adobe-fonts/source-sans` LICENSE.md) reserves the name "Source": a subset is a Modified Version under OFL 1.1, so the subset file's internal family name must be changed (use `mneva Text`), and the CSS `font-family` uses that name. Correction 2026-11-29: the Noto Sans SC files actually used (`google/fonts` ofl/notosanssc) also reserve "Source", inherited from Source Han Sans; the name "Noto Sans SC" does not contain it, so the subset keeps its name, and `site/tools/build_fonts.py` fails if any family-name record of the renamed Source Sans subset still says "Source". The fonts are built by `site/tools/build_fonts.py` into `site/src/fonts/`, with each family's OFL.txt beside them.
 
 ## Layout
 
@@ -207,3 +207,4 @@ One shadow in the system, on the demo chat window only: `0 24px 48px -28px rgba(
 | 2026-11-28 | Demo you can type into as the hero | Founder's memorable thing: "I open a new chat and the AI already knows me" |
 | 2026-11-28 | `primary-on-tint` #0B6B40 added | `primary` on `primary-tint` measured 4.37:1, below 4.5:1 |
 | 2026-11-28 | Global audience, English default, zh second | Founder: the site is for AI users worldwide, not only mainland China and not only developers |
+| 2026-11-29 | Site built (PR C): hand-written `/en/` and `/zh/` pages, `/` chooses by browser language | Pages carry their full text so they work with JavaScript off; `/` picks the first of the browser's languages that is en or zh |

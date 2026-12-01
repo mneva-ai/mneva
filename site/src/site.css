@@ -1,0 +1,209 @@
+/* mneva.org. Tokens and rules: site/DESIGN.md. Fonts are self-hosted subsets
+   built by site/tools/build_fonts.py; nothing loads from another host. */
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/bricolage-latin.woff2") format("woff2");
+  font-weight: 700 800;
+  font-stretch: 75% 90%;
+  font-display: swap;
+}
+@font-face {
+  /* Source Sans 3, renamed: its licence reserves the name "Source" for modified versions. */
+  font-family: "mneva Text";
+  src: url("/fonts/mneva-text-latin.woff2") format("woff2");
+  font-weight: 400 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  /* Noto Sans SC 900, only the characters of the zh headlines (zh-display-chars.txt). */
+  font-family: "mneva SC";
+  src: url("/fonts/noto-sc-display.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+
+:root {
+  --ground: #F3F4F1;
+  --surface: #E8EBE5;
+  --raised: #FFFFFF;
+  --text: #0F1412;
+  --muted: #56605A;
+  --line: #CFD5CC;
+  --primary: #0E7C4A;
+  --on-primary: #FFFFFF;
+  --primary-on-tint: #0B6B40;
+  --primary-tint: #DCEFE3;
+  --warning: #8A5A00;
+  --warning-tint: #F8EDD3;
+  --error: #B42318;
+  --error-tint: #FBE4E1;
+  --info: #1F4E79;
+  --info-tint: #E1EAF3;
+  --display: "Bricolage Grotesque", "Arial Narrow", sans-serif;
+  --zh-display: "mneva SC", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --body: "mneva Text", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --r-sm: 4px;
+  --r-md: 8px;
+  --r-lg: 14px;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--ground); color: var(--text); scroll-padding-top: 24px; }
+body { margin: 0; font: 400 18px/1.55 var(--body); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--primary); color: var(--on-primary); }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; border-radius: var(--r-sm); }
+a { color: var(--text); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+a:visited { color: var(--muted); }
+a:hover { text-decoration-color: var(--primary); }
+code { font: 400 .85em/1.4 var(--mono); background: var(--surface); padding: 2px 6px; border-radius: var(--r-sm); }
+input { caret-color: var(--primary); }
+.wrap { width: min(1180px, 100% - 48px); margin-inline: auto; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 24px; top: 12px; background: var(--raised); padding: 10px 14px; z-index: 1; }
+
+/* Headings. The zh page swaps the display face for the Chinese subset. */
+h1 { font: 800 clamp(44px, 6.2vw, 84px)/.98 var(--display); font-variation-settings: "wdth" 78, "opsz" 96; letter-spacing: -.025em; margin: 0 0 24px; }
+h1 .known { color: var(--primary); }
+h2 { font: 700 clamp(32px, 3.6vw, 48px)/1.05 var(--display); font-variation-settings: "wdth" 82; letter-spacing: -.015em; margin: 0 0 16px; max-width: 24ch; }
+h3 { font: 700 22px/1.2 var(--display); font-variation-settings: "wdth" 88; margin: 0 0 8px; }
+html:lang(zh-CN) h1, html:lang(zh-CN) h2, html:lang(zh-CN) h3,
+html:lang(zh-CN) .works, html:lang(zh-CN) .empty-note { font-family: var(--zh-display); font-weight: 900; letter-spacing: 0; word-break: keep-all; overflow-wrap: anywhere; }
+html:lang(zh-CN) h1 { line-height: 1.12; }
+html:lang(zh-CN) h2 { line-height: 1.2; }
+
+/* Top bar: brand and language only, no navigation. */
+.top { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; }
+.brand { font: 700 26px/1 var(--display); font-variation-settings: "wdth" 80; letter-spacing: -.01em; text-decoration: none; }
+.brand, .brand:visited { color: var(--text); }
+.langs { display: flex; gap: 8px; }
+.chip { display: inline-flex; align-items: center; font: 600 14px/1 var(--body); border: 1px solid var(--line); color: var(--text); padding: 0 14px; border-radius: 999px; min-height: 44px; text-decoration: none; }
+.chip:visited { color: var(--text); }
+.chip[aria-current="page"] { background: var(--text); color: var(--ground); border-color: var(--text); }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding: 40px 0 88px; }
+/* Grid items default to min-width: auto, so a one-line command would widen the page. */
+.hero > *, .files > *, .faq > *, .steps > *, .checks > *, .alerts > * { min-width: 0; }
+.lede { font-size: 21px; color: var(--muted); max-width: 42ch; margin: 0 0 32px; }
+.lede strong { color: var(--text); font-weight: 600; }
+
+/* Install group. Without JavaScript every OS panel is shown with its name. */
+.install, .phone { background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px; max-width: 560px; }
+.tabs { display: none; gap: 4px; margin-bottom: 12px; }
+.js .tabs { display: flex; }
+.tab { font: 600 15px/1 var(--body); padding: 10px 12px; min-height: 44px; border: 0; border-radius: var(--r-md); background: transparent; color: var(--muted); cursor: pointer; transition: background-color 200ms var(--ease), color 200ms var(--ease); }
+.tab[aria-selected="true"] { background: var(--surface); color: var(--text); }
+.os + .os { margin-top: 16px; }
+.js .os + .os { margin-top: 0; }
+.js .os[hidden] { display: none; }
+.os-name { font: 600 13px/1.2 var(--body); color: var(--muted); margin: 0 0 6px; }
+.js .os-name { display: none; }
+.cmd { display: flex; align-items: stretch; gap: 8px; }
+.cmd code { flex: 1; min-width: 0; font-size: 15px; padding: 14px 16px; border-radius: var(--r-md); overflow-x: auto; white-space: nowrap; user-select: all; }
+.how { font-size: 16px; color: var(--muted); margin: 12px 0 0; }
+.status { color: var(--primary); font-weight: 600; font-size: 16px; min-height: 1.55em; margin: 6px 0 0; }
+.after { font-size: 16px; color: var(--muted); margin: 0; }
+
+.btn { font: 600 16px/1 var(--body); border-radius: var(--r-md); padding: 0 20px; min-height: 48px; cursor: pointer; border: 1px solid transparent; transition: filter 100ms var(--ease); }
+.btn-primary { background: var(--primary); color: var(--on-primary); }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn:disabled { background: var(--surface); color: var(--muted); cursor: default; }
+.copy { display: none; }
+.js .copy { display: inline-block; }
+
+.phone { display: none; }
+.phone p { margin: 0 0 12px; }
+
+/* Demo chat: the one object on the desk, and the only shadow. */
+.chat { background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: 0 24px 48px -28px rgba(15, 20, 18, .35); overflow: hidden; }
+.chat-bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); font: 600 14px/1 var(--body); color: var(--muted); }
+.chat-bar .site { color: var(--text); }
+.chat-bar .badge { margin-left: auto; font: 400 12px/1 var(--mono); color: var(--primary); }
+.chat-body { padding: 28px 22px 20px; min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end; gap: 16px; }
+.empty-note { font: 700 26px/1.2 var(--display); font-variation-settings: "wdth" 85; margin: 0 0 auto; }
+.composer { border: 1.5px solid var(--primary); border-radius: var(--r-lg); padding: 14px 16px 12px; background: var(--ground); }
+.composer pre { margin: 0; font: 400 15px/1.55 var(--mono); white-space: pre-wrap; min-height: 7.75em; }
+.caret { display: inline-block; width: 2px; height: 1.1em; background: var(--primary); vertical-align: -3px; }
+.composer-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.send { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--text); color: var(--ground); display: grid; place-items: center; font-weight: 700; }
+.you { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 16px 22px 20px; border-top: 1px solid var(--line); background: var(--surface); margin: 0; }
+.you label { font: 600 13px/1.2 var(--body); color: var(--muted); display: grid; gap: 6px; }
+.you input { font: 400 16px/1.3 var(--body); padding: 10px 12px; min-height: 44px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--raised); color: var(--text); width: 100%; }
+.you input:focus-visible { outline-offset: 0; }
+.you .full { grid-column: 1 / -1; }
+.demo-note { font-size: 13px; color: var(--muted); margin: 10px 4px 0; }
+
+/* Bands */
+.band { padding: 88px 0; border-top: 1px solid var(--line); }
+.sub { color: var(--muted); max-width: 60ch; margin: 0 0 40px; }
+.works { font: 700 clamp(24px, 2.6vw, 34px)/1.35 var(--display); font-variation-settings: "wdth" 88; max-width: 32ch; margin: 0 0 16px; }
+.works span { color: var(--primary); }
+.works-more { color: var(--muted); margin: 0; max-width: 60ch; }
+
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid var(--text); margin: 0; padding: 0; list-style: none; }
+.step { padding: 24px 28px 8px 0; }
+.step + .step { padding-left: 28px; border-left: 1px solid var(--line); }
+.step .n { font: 800 56px/1 var(--display); font-variation-settings: "wdth" 75; color: var(--primary); display: block; margin-bottom: 12px; }
+.step p { color: var(--muted); margin: 0 0 12px; font-size: 17px; }
+
+.checks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.checks li { background: var(--primary-tint); border-radius: var(--r-md); padding: 16px 18px; font-size: 16px; }
+.checks b { display: block; color: var(--primary-on-tint); margin-bottom: 4px; }
+
+.files { display: grid; grid-template-columns: 1fr 1.1fr; gap: 48px; align-items: start; }
+.facts { list-style: none; padding: 0; margin: 0 0 32px; display: grid; gap: 18px; }
+.facts li { display: grid; grid-template-columns: 14px 1fr; gap: 12px; }
+.facts li::before { content: ""; width: 8px; height: 8px; margin-top: 10px; background: var(--primary); border-radius: 2px; }
+.file { background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.file-head { font: 400 13px/1 var(--mono); padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.file pre { margin: 0; padding: 18px 16px; font: 400 14px/1.65 var(--mono); white-space: pre-wrap; }
+.file .h { color: var(--primary); }
+.scripts { font-size: 16px; color: var(--muted); }
+.scripts p { margin: 0 0 8px; }
+.sha { font: 400 12px/1.5 var(--mono); word-break: break-all; }
+
+.faq { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 48px; }
+.faq p { color: var(--muted); margin: 0; }
+
+.alerts { display: grid; gap: 12px; max-width: 820px; }
+.alert { padding: 16px 18px; border-radius: var(--r-md); font-size: 16px; }
+.alert > b { display: block; margin-bottom: 4px; }
+.alert p { margin: 0 0 8px; }
+.alert p:last-child { margin-bottom: 0; }
+.alert code { background: var(--raised); display: inline-block; max-width: 100%; overflow-x: auto; white-space: nowrap; vertical-align: bottom; }
+.a-err { background: var(--error-tint); } .a-err > b { color: var(--error); }
+.a-warn { background: var(--warning-tint); } .a-warn > b { color: var(--warning); }
+.a-info { background: var(--info-tint); } .a-info > b { color: var(--info); }
+
+footer { padding: 40px 0 56px; border-top: 1px solid var(--line); color: var(--muted); font-size: 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+/* Language chooser at / and the 404 page */
+.plain { padding: 80px 0; max-width: 640px; }
+.plain .langs { margin-top: 24px; }
+
+@media (max-width: 900px) {
+  .hero, .files, .faq { grid-template-columns: 1fr; gap: 36px; }
+  .steps, .checks { grid-template-columns: 1fr; }
+  .step + .step { padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 560px) {
+  .you { grid-template-columns: 1fr; }
+  .cmd { flex-direction: column; }
+}
+/* A phone cannot run the installer: show the "open it on your computer" block instead. */
+@media (max-width: 560px) {
+  .install { display: none; }
+  .phone { display: block; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none; animation: none; }
+}

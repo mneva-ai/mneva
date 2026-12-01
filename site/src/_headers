@@ -1,0 +1,25 @@
+# Cloudflare Pages response headers. site/build.py fills {{csp_script_hashes}}
+# with the sha256 of every inline script, so the CSP needs no 'unsafe-inline'.
+# static.cloudflareinsights.com is the cookieless Web Analytics beacon that
+# Cloudflare injects when analytics is switched on for the Pages project.
+
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'none'; script-src 'self' {{csp_script_hashes}} https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+
+# The install commands pipe these into iex and sh: they must arrive as plain
+# text, never as an HTML page, and updates must reach users quickly.
+/install.ps1
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=300
+
+/install.sh
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=300
+
+# build.py adds ?v=<content hash> to every font URL, so a changed subset gets a new URL.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
