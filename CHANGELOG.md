@@ -7,8 +7,11 @@
   (www.kimi.com, and www.kimi.ai, which serves the same app) as well. Kimi's editor
   drops line breaks from inserted text and turns a long paste into a file
   upload, so the profile goes in line by line there; checked on the live
-  site with a 3400 character profile. DeepSeek and Doubao are not yet
-  checked on the live sites and use the largest visible text field.
+  site with a 3400 character profile. DeepSeek was checked on the live
+  site, signed in; Doubao is not yet checked. Both use the largest visible
+  text field.
+- `mneva setup` allows the Chrome Web Store and Edge Add-ons builds of the
+  extension to reach mneva, next to the unpacked copy.
 - The extension speaks Chinese when the browser does (`_locales/zh_CN`).
 - The extension popup says why it cannot reach mneva: not installed (with a
   link to install steps), too old for this extension (run `mneva upgrade`),

@@ -37,7 +37,10 @@ def test_windows_registers_chrome_edge_and_chromium(
     assert set(fake_registry.values()) == {str(manifest_path)}
     assert {k.split("\\")[1] for k in fake_registry} == {"Google", "Microsoft", "Chromium"}
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert manifest["allowed_origins"] == ["chrome-extension://bkffkclmkcjonpablhoeoaejmkkdbchh/"]
+    assert manifest["allowed_origins"] == [
+        f"chrome-extension://{i}/"
+        for i in ("bkffkclmkcjonpablhoeoaejmkkdbchh", *native_host.STORE_EXTENSION_IDS)
+    ]
     launcher = Path(manifest["path"])
     assert launcher.name.endswith(".bat")
     assert launcher.read_text(encoding="utf-8").startswith("@echo off")

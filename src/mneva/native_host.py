@@ -34,9 +34,12 @@ from mneva.paths import mneva_home
 
 HOST_NAME = "org.mneva.brief"
 EXTENSION_DIR = Path(__file__).parent / "extension"
-# The Chrome Web Store rejects a manifest `key` and assigns its own ID, so a
-# store build will have a second ID. Add it here once the listing exists.
-STORE_EXTENSION_IDS: tuple[str, ...] = ()
+# The stores reject a manifest `key` and assign their own IDs, so each store
+# build has an ID of its own. The host allows these next to the unpacked one.
+STORE_EXTENSION_IDS: tuple[str, ...] = (
+    "ongmedlfmhealgekdpdnjdmbkclkmmdd",  # Microsoft Edge Add-ons
+    "eiefdapdimogaeanebgddbjmppjncfoe",  # Chrome Web Store
+)
 
 # Per-user registration locations. Chromium is included so Playwright's
 # bundled browser can exercise the extension end to end in tests.
