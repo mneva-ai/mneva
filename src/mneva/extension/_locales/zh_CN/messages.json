@@ -1,0 +1,29 @@
+{
+  "extDescription": {"message": "每次新开 AI 对话，自动带上你电脑里的 mneva 个人档案。"},
+  "insertCommand": {"message": "把 mneva 个人档案插入当前输入框"},
+  "statusChecking": {"message": "正在检查…"},
+  "statusConnected": {
+    "message": "已连接 mneva $VERSION$",
+    "placeholders": {"version": {"content": "$1", "example": "0.8.0"}}
+  },
+  "statusNotInstalled": {"message": "这台电脑还没有安装 mneva。"},
+  "statusTooOld": {"message": "这台电脑上的 mneva 版本太旧，用不了这个扩展。请在终端里运行：mneva upgrade"},
+  "statusNoReply": {"message": "mneva 没有响应。请在终端里运行：mneva setup"},
+  "statusHowTo": {"message": "怎么安装"},
+  "popupNote": {"message": "在这些网站新开对话时，输入框里会自动带上你的档案。在其他地方按 Alt+Shift+M 也能插入。"},
+  "siteInserted": {
+    "message": "$WHEN$放入了档案",
+    "placeholders": {"when": {"content": "$1", "example": "2 天前"}}
+  },
+  "siteNoComposer": {
+    "message": "$WHEN$没找到输入框",
+    "placeholders": {"when": {"content": "$1", "example": "昨天"}}
+  },
+  "siteDoubao": {"message": "豆包"},
+  "startTitle": {"message": "还差一步：安装 mneva"},
+  "startIntro": {"message": "这个扩展从你电脑上的 mneva 程序读取个人档案。现在还没装这个程序，所以对话里什么也不会出现。"},
+  "startWindows": {"message": "Windows：打开 PowerShell，粘贴"},
+  "startMacLinux": {"message": "macOS 或 Linux：打开终端，粘贴"},
+  "startThen": {"message": "装好后，用 mneva profile 写下你的档案，再新开一个对话，档案就会出现在输入框里。"},
+  "startHelp": {"message": "装不上？去 mneva.org 看看"}
+}

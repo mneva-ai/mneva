@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mneva</title>
+    <!-- Opened by the extension when it is installed before the mneva program.
+         It lives inside the extension, so it loads nothing from the network. -->
+    <style>
+      body {
+        font: 18px/1.55 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: #0f1412; background: #f3f4f1; margin: 0;
+      }
+      main { max-width: 680px; margin: 0 auto; padding: 64px 24px; }
+      h1 { font-size: 36px; line-height: 1.15; margin: 0 0 16px; }
+      p { margin: 0 0 16px; }
+      .label { font-size: 14px; font-weight: 600; margin: 24px 0 6px; color: #56605a; }
+      code.cmd {
+        display: block; padding: 12px 14px; border-radius: 8px; overflow-x: auto; white-space: nowrap;
+        font: 15px/1.4 ui-monospace, Consolas, monospace; background: #fff; border: 1px solid #cfd5cc;
+        user-select: all;
+      }
+      .then { margin-top: 28px; }
+      a { color: #0e7c4a; text-underline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 data-i18n="startTitle"></h1>
+      <p data-i18n="startIntro"></p>
+      <p class="label" data-i18n="startWindows"></p>
+      <code class="cmd">irm https://mneva.org/install.ps1 | iex</code>
+      <p class="label" data-i18n="startMacLinux"></p>
+      <code class="cmd">curl -LsSf https://mneva.org/install.sh | sh</code>
+      <p class="then" data-i18n="startThen"></p>
+      <p><a id="help" href="https://mneva.org/en/#help" data-i18n="startHelp"></a></p>
+    </main>
+    <script src="start.js"></script>
+  </body>
+</html>

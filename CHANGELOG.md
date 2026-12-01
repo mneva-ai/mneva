@@ -2,6 +2,42 @@
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-01
+
+### Added
+- Browser extension 0.4.0 works on DeepSeek (chat.deepseek.com) and Kimi
+  (www.kimi.com, and www.kimi.ai, which serves the same app) as well. Kimi's editor
+  drops line breaks from inserted text and turns a long paste into a file
+  upload, so the profile goes in line by line there; checked on the live
+  site with a 3400 character profile. DeepSeek was checked on the live
+  site, signed in; Doubao is not yet checked. Both use the largest visible
+  text field.
+- `mneva setup` allows the Chrome Web Store and Edge Add-ons builds of the
+  extension to reach mneva, next to the unpacked copy.
+- The extension speaks Chinese when the browser does (`_locales/zh_CN`).
+- The extension popup says why it cannot reach mneva: not installed (with a
+  link to install steps), too old for this extension (run `mneva upgrade`),
+  or not answering (run `mneva setup`). For each site it shows when the
+  profile was last added or that the chat box was not found, kept on this
+  computer only.
+- Installing the extension from a store before mneva opens a start page with
+  the install commands. The page is part of the extension, so it loads
+  nothing from the network.
+- The release workflow builds the store zip as a separate artifact.
+- The extension has an icon (the green mneva "m"), and `store/images` holds
+  the store screenshots and tiles in English and Chinese.
+
+### Changed
+- The extension waits for the chat box until 20 s after the page has
+  finished loading (was 10 s from the start), so slow connections still get
+  the profile.
+- `mneva setup` copies the extension's subfolders too, and removes files and
+  folders an older version left behind.
+
+### Fixed
+- ChatGPT signed out: the profile now goes into the chat box, which there is
+  a plain text field rather than the editor signed-in users get.
+
 ## [0.7.1] - 2026-11-17
 
 ### Added

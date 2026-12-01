@@ -5,17 +5,36 @@ const BRIEF_CHARS = 4000;
 // Lets the reply that carried the new version reach the page first.
 const RELOAD_DELAY_MS = 1000;
 
+// Message types this extension sends. A store install can be newer than the
+// mneva program on the computer; `ping` lists what the program understands.
+const NEEDS = ["ping", "get_brief"];
+const MESSAGES = { not_installed: "statusNotInstalled", too_old: "statusTooOld", no_reply: "statusNoReply" };
+
+function failure(error, detail) {
+  return { ok: false, error, message: chrome.i18n.getMessage(MESSAGES[error]), detail };
+}
+
+// Chrome says "Specified native messaging host not found." when mneva was
+// never set up, and "Access to the specified native messaging host is
+// forbidden." when the registered host predates this extension's ID, which
+// is what an older mneva looks like to a store install.
+function hostFailure(error) {
+  const detail = String((error && error.message) || error);
+  if (/not found/i.test(detail)) return failure("not_installed", detail);
+  if (/forbidden/i.test(detail)) return failure("too_old", detail);
+  return failure("no_reply", detail);
+}
+
 async function askHost(message) {
   try {
-    return await chrome.runtime.sendNativeMessage(HOST, message);
+    const reply = await chrome.runtime.sendNativeMessage(HOST, message);
+    if (message.type === "ping" && reply && reply.ok) {
+      const supports = reply.supports || [];
+      if (!NEEDS.every((type) => supports.includes(type))) return failure("too_old", "supports");
+    }
+    return reply;
   } catch (error) {
-    // Host not registered, or Python missing: tell the user what to run.
-    return {
-      ok: false,
-      error: "no_host",
-      message: "mneva is not reachable. Run `mneva setup` in a terminal, then reload this page.",
-      detail: String((error && error.message) || error),
-    };
+    return hostFailure(error);
   }
 }
 
@@ -89,6 +108,15 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
     for (const tab of await chrome.tabs.query({ url: matches })) {
       // A tab can close or navigate away meanwhile; nothing to do then.
       chrome.scripting.executeScript({ target: { tabId: tab.id }, files: js }).catch(() => {});
+    }
+  }
+  // Someone who found the extension in a store first has no mneva program
+  // yet. The start page is part of the extension, so this opens nothing on
+  // the network.
+  if (reason === "install") {
+    const reply = await askHost({ type: "ping" });
+    if (!reply.ok && reply.error === "not_installed") {
+      await chrome.tabs.create({ url: chrome.runtime.getURL("start.html") });
     }
   }
 });

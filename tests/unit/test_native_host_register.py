@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -36,12 +37,50 @@ def test_windows_registers_chrome_edge_and_chromium(
     assert set(fake_registry.values()) == {str(manifest_path)}
     assert {k.split("\\")[1] for k in fake_registry} == {"Google", "Microsoft", "Chromium"}
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    assert manifest["allowed_origins"] == ["chrome-extension://bkffkclmkcjonpablhoeoaejmkkdbchh/"]
+    assert manifest["allowed_origins"] == [
+        f"chrome-extension://{i}/"
+        for i in ("bkffkclmkcjonpablhoeoaejmkkdbchh", *native_host.STORE_EXTENSION_IDS)
+    ]
     launcher = Path(manifest["path"])
     assert launcher.name.endswith(".bat")
     assert launcher.read_text(encoding="utf-8").startswith("@echo off")
     assert "C:/py/python.exe -m mneva.native_host" in launcher.read_text(encoding="utf-8")
     assert "registered for Chrome, Edge, Chromium" in line
+
+
+def test_store_ids_are_well_formed() -> None:
+    # A typo here fails silently: the store extension just never connects.
+    assert all(re.fullmatch(r"[a-p]{32}", i) for i in native_host.STORE_EXTENSION_IDS)
+    assert len(set(native_host.extension_ids())) == len(native_host.extension_ids())
+
+
+@pytest.mark.parametrize("platform", ["win32", "darwin", "linux"])
+def test_store_ids_reach_every_browser_manifest(
+    tmp_mneva_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, platform: str
+) -> None:
+    store_id = "a" * 32
+    monkeypatch.setattr(native_host, "STORE_EXTENSION_IDS", (store_id,))
+    monkeypatch.setattr(native_host.sys, "platform", platform)
+    monkeypatch.setattr(native_host, "_registry_get", {}.get)
+    monkeypatch.setattr(native_host, "_registry_set", lambda *_: None)
+    monkeypatch.setattr(native_host.Path, "home", lambda: tmp_path)
+    dirs = native_host._MACOS_PROFILE_DIRS if platform == "darwin" else native_host._LINUX_PROFILE_DIRS
+    for rel in dirs.values():
+        (tmp_path / rel).mkdir(parents=True)
+
+    native_host.register(LAUNCH)
+
+    host_dir = tmp_mneva_home / "native-host"
+    manifests = [host_dir / f"{native_host.HOST_NAME}.json"]
+    if platform != "win32":
+        manifests += [tmp_path / rel / "NativeMessagingHosts" / f"{native_host.HOST_NAME}.json"
+                      for rel in dirs.values()]
+    for manifest in manifests:
+        origins = json.loads(manifest.read_text(encoding="utf-8"))["allowed_origins"]
+        assert origins == [
+            "chrome-extension://bkffkclmkcjonpablhoeoaejmkkdbchh/",
+            f"chrome-extension://{store_id}/",
+        ], manifest
 
 
 def test_second_run_changes_nothing(tmp_mneva_home: Path, fake_registry: dict[str, str]) -> None:
@@ -58,20 +97,31 @@ def test_dry_run_writes_nothing(tmp_mneva_home: Path, fake_registry: dict[str, s
     assert not (tmp_mneva_home / "native-host").exists()
 
 
+def _files(root: Path) -> list[str]:
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+
+
 def test_extension_is_copied_to_a_stable_folder_and_kept_in_sync(tmp_mneva_home: Path) -> None:
     path, changed = native_host.install_extension()
 
     assert path == tmp_mneva_home / "extension" and changed
-    shipped = sorted(p.name for p in native_host.EXTENSION_DIR.iterdir() if p.is_file())
-    assert sorted(p.name for p in path.iterdir()) == shipped
+    shipped = _files(native_host.EXTENSION_DIR)
+    # Chrome will not load the copy without the default locale's folder.
+    assert "_locales/en/messages.json" in shipped
+    assert _files(path) == shipped
     assert native_host.install_extension() == (path, False)
 
     (path / "old.js").write_text("left over from a previous version", encoding="utf-8")
-    (path / "content.js").write_text("edited", encoding="utf-8")
+    (path / "_locales" / "fr").mkdir()
+    (path / "_locales" / "fr" / "messages.json").write_text("{}", encoding="utf-8")
+    (path / "_locales" / "en" / "messages.json").write_text("edited", encoding="utf-8")
 
     assert native_host.install_extension()[1] is True
-    assert sorted(p.name for p in path.iterdir()) == shipped
-    assert (path / "content.js").read_bytes() == (native_host.EXTENSION_DIR / "content.js").read_bytes()
+    assert _files(path) == shipped
+    assert not (path / "_locales" / "fr").exists()
+    assert (path / "_locales" / "en" / "messages.json").read_bytes() == (
+        native_host.EXTENSION_DIR / "_locales" / "en" / "messages.json"
+    ).read_bytes()
 
 
 def test_extension_dry_run_copies_nothing(tmp_mneva_home: Path) -> None:

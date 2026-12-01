@@ -1,10 +1,10 @@
 # mneva browser extension: privacy policy
 
-Last updated: 2026-10-20. Applies to the mneva extension for Chrome and Microsoft Edge, version 0.3.0 and later.
+Last updated: 2026-11-29. Applies to the mneva extension for Chrome and Microsoft Edge, version 0.4.0 and later.
 
 ## What the extension does
 
-The extension has one purpose: keep your AI profile in sync across AI chat sites. When you start a new chat on ChatGPT (chatgpt.com), Claude (claude.ai), Gemini (gemini.google.com), Grok (grok.com) or Doubao (www.doubao.com), it puts your mneva profile into the message box, so the AI knows who you are from the first message. You can also insert the profile into any focused text field with Alt+Shift+M.
+The extension has one purpose: keep your AI profile in sync across AI chat sites. When you start a new chat on ChatGPT (chatgpt.com), Claude (claude.ai), Gemini (gemini.google.com), Grok (grok.com), DeepSeek (chat.deepseek.com), Doubao (www.doubao.com) or Kimi (www.kimi.com, www.kimi.ai), it puts your mneva profile into the message box, so the AI knows who you are from the first message. You can also insert the profile into any focused text field with Alt+Shift+M.
 
 ## Where your profile comes from
 
@@ -15,20 +15,24 @@ Your profile is a set of Markdown files on your own computer, written and kept b
 - **The profile text you send.** Once the profile is in the message box, it is part of your message. If you send that message, the AI site receives it like anything else you type, under that site's own privacy policy. You can edit or delete the text before sending.
 - **Your per-site on/off switches.** The popup lets you turn the extension off for each site. These switches are stored with `chrome.storage.sync`, so if browser sync is on, your browser vendor syncs them between your own browsers. They contain only site names and on/off values.
 
-Nothing else leaves your computer. The extension does not collect, sell, or share any data, does not track browsing, and contains no analytics or ads.
+Nothing else leaves your computer. The popup also shows, for each site, when the profile was last placed there or that the chat box was not found; that note stays in `chrome.storage.local` on this computer and is never synced. The extension does not collect, sell, or share any data, does not track browsing, and contains no analytics or ads.
 
 ## What the extension reads on the AI sites
 
-On the five sites above, the extension checks the page address to tell whether you are starting a new chat, finds the chat input box, and checks that it is empty before placing your profile in it. It does not read, record or send your conversations.
+On the eight sites above, the extension checks the page address to tell whether you are starting a new chat, finds the chat input box, and checks that it is empty before placing your profile in it. It does not read, record or send your conversations.
 
 ## Permissions and why each is needed
 
 | Permission | Why |
 |---|---|
 | `nativeMessaging` | Read your profile from the mneva program on your computer. |
-| `storage` | Remember your per-site on/off switches and avoid repeated reloads after an update. |
+| `storage` | Remember your per-site on/off switches, the last result on each site, and avoid repeated reloads after an update. |
 | `scripting`, `activeTab` | Insert the profile into the focused text field when you press Alt+Shift+M, and start working in AI tabs that were already open when the extension was installed. |
-| Access to the five AI sites | Find the chat input box on those sites only. |
+| Access to the eight AI site addresses | Find the chat input box on those sites only. |
+
+## The install page
+
+If the mneva program is not installed yet, the extension opens a start page that is part of the extension itself, so nothing is loaded from the network. Its links go to mneva.org only when you click them. mneva.org counts page visits with Cloudflare Web Analytics, which sets no cookies; the mneva program and this extension send nothing to it.
 
 ## Limited Use
 

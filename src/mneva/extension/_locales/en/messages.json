@@ -1,0 +1,29 @@
+{
+  "extDescription": {"message": "Start every new AI chat with your own mneva profile, read from your computer."},
+  "insertCommand": {"message": "Insert your mneva profile into the focused text field"},
+  "statusChecking": {"message": "Checking…"},
+  "statusConnected": {
+    "message": "Connected to mneva $VERSION$",
+    "placeholders": {"version": {"content": "$1", "example": "0.8.0"}}
+  },
+  "statusNotInstalled": {"message": "mneva is not installed on this computer yet."},
+  "statusTooOld": {"message": "mneva on this computer is too old for this extension. In a terminal, run: mneva upgrade"},
+  "statusNoReply": {"message": "mneva did not answer. In a terminal, run: mneva setup"},
+  "statusHowTo": {"message": "How to install it"},
+  "popupNote": {"message": "New chats on these sites start with your profile. Alt+Shift+M inserts it anywhere else."},
+  "siteInserted": {
+    "message": "Profile added $WHEN$",
+    "placeholders": {"when": {"content": "$1", "example": "2 days ago"}}
+  },
+  "siteNoComposer": {
+    "message": "Chat box not found $WHEN$",
+    "placeholders": {"when": {"content": "$1", "example": "yesterday"}}
+  },
+  "siteDoubao": {"message": "Doubao"},
+  "startTitle": {"message": "One more step: install mneva"},
+  "startIntro": {"message": "This extension reads your profile from the mneva program on your computer. The program isn't installed yet, so nothing goes into your chats."},
+  "startWindows": {"message": "Windows: open PowerShell and paste"},
+  "startMacLinux": {"message": "macOS or Linux: open Terminal and paste"},
+  "startThen": {"message": "When it finishes, write your profile with mneva profile, then open a new chat. Your profile will be in the message box."},
+  "startHelp": {"message": "Didn't work? See mneva.org"}
+}
