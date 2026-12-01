@@ -32,7 +32,7 @@ When the zh headlines change, rebuild the Chinese font subset (the test fails un
 
 ## Before it goes public
 
-The page describes mneva 0.8.0, not 0.7.1. Each of these must be true before the production deploy is announced:
+The page describes mneva 0.8.1, the release after PR B. 0.8.0 (2026-12-01) carries only PR A: the DeepSeek and Kimi adapters and the store IDs. Each of these must be true before the production deploy is announced:
 
 | The page says | Made true by |
 |---|---|
@@ -47,4 +47,4 @@ The page describes mneva 0.8.0, not 0.7.1. Each of these must be true before the
 
 When the Edge listing is live, replace step 2 (load unpacked) on both pages with the store link, and keep the unpacked steps for Chrome until the Chrome listing is live. The WeCom group code goes into the feedback links when the founder has it.
 
-Not built yet, though the spec asks for them: real screenshots for "Did it work?" and for opening PowerShell or Terminal (need the store build and 0.8.0 to capture), the WeCom group code, and a privacy page on mneva.org itself (the Privacy link goes to GitHub, which is slow or blocked in mainland China). The link-preview images `og-en.png` and `og-zh.png` are screenshots of the first screen; the Product Hunt gallery images come later.
+Not built yet, though the spec asks for them: real screenshots for "Did it work?" and for opening PowerShell or Terminal (need the store build and 0.8.1 to capture), the WeCom group code, and a privacy page on mneva.org itself (the Privacy link goes to GitHub, which is slow or blocked in mainland China). The link-preview images `og-en.png` and `og-zh.png` are screenshots of the first screen; the Product Hunt gallery images come later.
