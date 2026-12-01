@@ -187,6 +187,14 @@ def _box_text(context: Any, url: str, html: str) -> str:
     return text
 
 
+def test_signed_out_chatgpt_textarea_gets_the_profile(browser: Any) -> None:
+    # Found in real ChatGPT on 2026-12-01: signed out, the chat box is a
+    # plain textarea, not the ProseMirror editor a signed-in user gets.
+    page = '<!doctype html><html><body><form><textarea id="box"></textarea></form></body></html>'
+
+    assert _box_text(browser, "https://chatgpt.com/", page).count("E2E-PROFILE-我") == 1
+
+
 @pytest.mark.parametrize(("new_chat", "old_chat", "html"), MAINLAND_SITES)
 def test_mainland_sites_get_the_profile_once_with_its_line_breaks(
     browser: Any, new_chat: str, old_chat: str, html: str

@@ -5,7 +5,8 @@
 (() => {
   const SITES = {
     "chatgpt.com": {
-      composer: 'form .ProseMirror[contenteditable="true"]',
+      // Signed out, the chat box is a plain textarea (checked 2026-12-01).
+      composer: 'form .ProseMirror[contenteditable="true"], form textarea',
       // "/" and a GPT's or project's start page; "/c/<id>" is an existing chat.
       isNewChat: (url) => url.pathname === "/" || /^\/g\/[^/]+(\/project)?\/?$/.test(url.pathname),
     },

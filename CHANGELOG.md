@@ -22,6 +22,8 @@
   the install commands. The page is part of the extension, so it loads
   nothing from the network.
 - The release workflow builds the store zip as a separate artifact.
+- The extension has an icon (the green mneva "m"), and `store/images` holds
+  the store screenshots and tiles in English and Chinese.
 
 ### Changed
 - The extension waits for the chat box until 20 s after the page has
@@ -29,6 +31,10 @@
   the profile.
 - `mneva setup` copies the extension's subfolders too, and removes files and
   folders an older version left behind.
+
+### Fixed
+- ChatGPT signed out: the profile now goes into the chat box, which there is
+  a plain text field rather than the editor signed-in users get.
 
 ## [0.7.1] - 2026-11-17
 

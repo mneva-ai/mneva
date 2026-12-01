@@ -60,8 +60,13 @@ Keep the user's AI profile in sync across AI chat sites: insert the profile, rea
 - Collected data types: none. The profile is read from the user's own computer and only placed in the page the user is typing in; the extension does not transmit it anywhere.
 - Certify: not sold to third parties; not used or transferred for purposes unrelated to the single purpose; not used for creditworthiness or lending.
 
+## Images (`store/images`)
+
+- Store icon: Chrome takes `src/mneva/extension/icons/icon-128.png`; Edge takes `edge-logo-300.png`.
+- Screenshots, 1280x800: `en-1` to `en-4` for the English listing, `zh-1` to `zh-3` for the Chinese one. Real captures of the extension on the live sites, signed out, with a made-up profile ("Lin"); nothing was sent.
+- Small promo tile, 440x280: `en-promo-440x280.png`, `zh-promo-440x280.png`.
+- The popup in the screenshots reports mneva 0.7.1. Retake them after 0.8.0 if that matters.
+
 ## Still needed before submitting
 
-- Icons: 16, 48 and 128 px PNG in the package (`icons` in the manifest), and a 128 px store icon.
-- Screenshots: at least one 1280x800 (Chrome) and the same for Edge, showing a new chat with the profile inserted.
 - Each store shows the extension's ID as soon as the first draft is uploaded, before review. Add both IDs to `native_host.STORE_EXTENSION_IDS` and release mneva before the listings go live, or a store install cannot reach the host (`mneva setup` writes the allowed IDs into the host manifest). After approval, switch setup's text to the store links.
