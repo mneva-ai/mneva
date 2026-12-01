@@ -69,4 +69,5 @@ Keep the user's AI profile in sync across AI chat sites: insert the profile, rea
 
 ## Still needed before submitting
 
+- Edge checks that every link in the description is reachable and rejects the text otherwise. mneva.org was not live on 2026-12-01, so the Edge drafts end with plain "mneva.org" (no https://, which passes). Once the site is up, Edge may take the full links above; Chrome does not check.
 - Each store shows the extension's ID as soon as the first draft is uploaded, before review. Add both IDs to `native_host.STORE_EXTENSION_IDS` and release mneva before the listings go live, or a store install cannot reach the host (`mneva setup` writes the allowed IDs into the host manifest). After approval, switch setup's text to the store links.
