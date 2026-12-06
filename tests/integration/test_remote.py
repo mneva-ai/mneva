@@ -81,7 +81,10 @@ def test_status_does_not_reveal_the_home_path(tmp_mneva_home: Path) -> None:
     with _client() as client:
         result = _tool_call(client, f"/{TOKEN}/mcp", "get_status", {})
     assert "home" not in result["structuredContent"]
-    assert str(tmp_mneva_home) not in result["content"][0]["text"]
+    # Compare against the parsed summary, not the JSON text: on Windows the
+    # backslashes are escaped in JSON and a raw substring check never matches.
+    assert tmp_mneva_home.name not in result["structuredContent"]["summary"]
+    assert tmp_mneva_home.name not in result["content"][0]["text"]
 
 
 @pytest.mark.parametrize("token", ["", "short", "Z" * 32])

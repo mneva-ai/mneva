@@ -113,7 +113,10 @@ def build_server(allow_hosts: Iterable[str] = ()) -> FastMCP:
         """Health probe: record count and index mode."""
         status: dict[str, Any] = local.get_status()
         # The home path names the OS user; a cloud agent has no use for it.
-        status.pop("home", None)
+        # It appears in both the "home" key and the human-readable summary.
+        home = status.pop("home", "")
+        if home:
+            status["summary"] = str(status.get("summary", "")).replace(f", home: {home}", "")
         return status
 
     return server
