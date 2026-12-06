@@ -22,7 +22,9 @@
   URL path. It is read-only: cloud agents can read the profile, search, list
   recent memories and check status. Writing, deleting and git lookups stay
   with local clients, because text a cloud agent wrote into the profile would
-  be read as trusted background by every other AI tool.
+  be read as trusted background by every other AI tool. Only the `profile`
+  scope is shared unless you add more with `--scope`, results leave out local
+  repo paths, and the command never prints your token.
 
 ### Fixed
 - Search finds Chinese, Japanese and Korean memories by any part of a sentence.

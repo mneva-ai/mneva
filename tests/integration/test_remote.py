@@ -141,6 +141,55 @@ def test_browser_origin_header_is_refused(tmp_mneva_home: Path) -> None:
     assert resp.status_code == 403
 
 
+def _seed_two_scopes() -> None:
+    home = ensure_home()
+    write_record(
+        Record(id="p1", scope="profile", lifespan="permanent", tool="cli", body="profile 公开档案 alpha"),
+        home=home,
+    )
+    write_record(
+        Record(
+            id="w1",
+            scope="work",
+            lifespan="permanent",
+            tool="cli",
+            body="work 私密客户 alpha",
+            repo_path="C:/Users/someone/repo",
+        ),
+        home=home,
+    )
+
+
+def test_only_the_profile_scope_is_shared_by_default(tmp_mneva_home: Path) -> None:
+    """A cloud agent that reads untrusted pages can be steered into sending out
+    whatever it can read, so by default it can read the profile and nothing else."""
+    _seed_two_scopes()
+    with _client() as client:
+        path = f"/{TOKEN}/mcp"
+        replay_all = _tool_call(client, path, "replay_context", {})["content"][0]["text"]
+        replay_work = _tool_call(client, path, "replay_context", {"scope": "work"})["content"][0]["text"]
+        search_any = _tool_call(client, path, "search_memory", {"query": "alpha"})["structuredContent"]
+        search_work = _tool_call(client, path, "search_memory", {"query": "alpha", "scope": "work"})
+        recent = _tool_call(client, path, "list_recent_memories", {})["structuredContent"]
+    assert "公开档案" in replay_all
+    assert "私密客户" not in replay_all
+    assert "私密客户" not in replay_work
+    assert {h["scope"] for h in search_any["hits"]} == {"profile"}
+    assert "私密客户" not in str(search_work)
+    assert {m["scope"] for m in recent["memories"]} == {"profile"}
+
+
+def test_extra_scopes_are_shared_only_when_named(tmp_mneva_home: Path) -> None:
+    _seed_two_scopes()
+    app = remote.build_app(TOKEN, scopes=("profile", "work"))
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        hits = _tool_call(client, f"/{TOKEN}/mcp", "search_memory", {"query": "alpha", "scope": "work"})
+    work_hits = hits["structuredContent"]["hits"]
+    assert [h["scope"] for h in work_hits] == ["work"]
+    # The local repo path names the OS user; a cloud agent has no use for it.
+    assert all("repo_path" not in h for h in work_hits)
+
+
 def test_command_binds_localhost_only_and_hides_the_token_from_access_logs(
     tmp_mneva_home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -162,7 +211,9 @@ def test_command_binds_localhost_only_and_hides_the_token_from_access_logs(
     # Access logs would print every request path, and the path carries the token.
     assert seen["access_log"] is False
     token = load_config(ensure_home()).token
-    assert f"https://x.example.org/{token}/mcp" in result.output
+    # The process may run at login with its output in a log file: never print the token.
+    assert token not in result.output
+    assert "https://x.example.org/mcp" in result.output
 
     # The app the command serves accepts the allowed tunnel hostname.
     with TestClient(seen["app"], base_url="https://x.example.org") as client:
