@@ -13,9 +13,15 @@ Security choices, each load-bearing:
 * Every HTTP request needs the token, as ``Authorization: Bearer <token>`` or
   as the first path segment (``/<token>/mcp``). The path form exists because
   Claude web custom connectors take a URL and nothing else.
-* Reduced tool surface. No ``forget_memory`` (nobody deletes memories over the
-  internet), and no ``repo_path`` argument (it makes this process run git on a
-  path the caller chooses).
+* Read-only tool surface. No ``forget_memory`` (nobody deletes memories over
+  the internet) and no ``repo_path`` argument (it makes this process run git
+  on a path the caller chooses). No ``capture_memory`` either, for now: the
+  profile is read as trusted background by every AI tool the user connects,
+  so a remote write is a prompt-injection path into all of them. Remote
+  writes wait for a review step (captured as a draft, promoted by the user);
+  until then, writes come from local stdio clients only.
+* A token shorter than 32 hex characters refuses to start, so an empty or
+  hand-edited token can never match an empty Bearer header.
 * DNS-rebinding protection stays on. The tunnel's public hostname must be
   allowed explicitly with ``--allow-host``.
 * No access log, because the request path carries the token.
@@ -24,6 +30,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import secrets
 from collections.abc import Iterable
 from typing import TYPE_CHECKING, Any
@@ -43,10 +50,12 @@ if TYPE_CHECKING:
 REMOTE_CLIENT = "remote"
 DEFAULT_PORT = 8765
 _LOCAL_HOSTS = ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+# config.generate_token() makes 32 hex characters (128 bits).
+_TOKEN_SHAPE = re.compile(r"[0-9a-f]{32,}")
 
 
 def build_server(allow_hosts: Iterable[str] = ()) -> FastMCP:
-    """The remote tool surface: read the profile and memories, capture new ones."""
+    """The remote tool surface: read the profile and memories. Read-only."""
     from mcp.server.fastmcp import FastMCP
     from mcp.server.transport_security import TransportSecuritySettings
 
@@ -91,22 +100,11 @@ def build_server(allow_hosts: Iterable[str] = ()) -> FastMCP:
         return recent
 
     @server.tool()
-    def capture_memory(
-        scope: str, body: str, lifespan: str = "transient", source: str | None = None
-    ) -> dict[str, Any]:
-        """Save a memory. Call only when the user asks you to remember something.
-
-        Use scope="profile" and lifespan="permanent" for facts about who the user is.
-        """
-        captured: dict[str, Any] = local.capture_memory(
-            scope=scope, body=body, lifespan=lifespan, source=source
-        )
-        return captured
-
-    @server.tool()
     def get_status() -> dict[str, Any]:
         """Health probe: record count and index mode."""
         status: dict[str, Any] = local.get_status()
+        # The home path names the OS user; a cloud agent has no use for it.
+        status.pop("home", None)
         return status
 
     return server
@@ -120,8 +118,10 @@ class TokenGate:
         self._token = token
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":  # lifespan events start the MCP session manager
+        if scope["type"] == "lifespan":  # starts the MCP session manager; carries no request
             await self._app(scope, receive, send)
+            return
+        if scope["type"] != "http":  # websocket or anything a future SDK adds
             return
         path: str = scope["path"]
         first, _, rest = path.lstrip("/").partition("/")
@@ -161,6 +161,8 @@ async def _refuse(send: Send) -> None:
 
 def build_app(token: str, allow_hosts: Iterable[str] = ()) -> ASGIApp:
     """The full ASGI app: token gate in front of the reduced MCP server."""
+    if not _TOKEN_SHAPE.fullmatch(token):
+        raise ValueError("mneva token must be at least 32 hex characters")
     return TokenGate(build_server(allow_hosts).streamable_http_app(), token)
 
 
@@ -181,15 +183,16 @@ def remote_command(port: int, allow_hosts: tuple[str, ...]) -> None:
     """
     from mneva import mcp_server as local
 
-    # This process serves only the remote endpoint, so everything it captures
-    # is tagged "remote". Set here, not in build_app, so tests and library
-    # callers do not have their environment changed under them.
+    # This process serves only the remote endpoint, so its reads show up as
+    # "remote" in the attribution log. Set here, not in build_app, so tests
+    # and library callers do not have their environment changed under them.
     os.environ["MNEVA_MCP_CLIENT"] = REMOTE_CLIENT
     local._auto_init()
     home = ensure_home()
     try:
         token = load_config(home).token
-    except ConfigError as e:
+        app = build_app(token, allow_hosts)
+    except (ConfigError, ValueError) as e:
         raise click.ClickException(str(e)) from e
     click.echo(f"mneva remote: http://127.0.0.1:{port}/{token}/mcp")
     click.echo(
@@ -204,7 +207,7 @@ def remote_command(port: int, allow_hosts: tuple[str, ...]) -> None:
     import uvicorn
 
     uvicorn.run(
-        build_app(token, allow_hosts),
+        app,
         host="127.0.0.1",
         port=port,
         log_level="warning",

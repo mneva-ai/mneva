@@ -21,6 +21,17 @@ TOKEN = "0123456789abcdef0123456789abcdef"
 HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
 
 
+@pytest.fixture(autouse=True)
+def _fresh_indexer(monkeypatch: pytest.MonkeyPatch) -> None:
+    """mcp_server caches one SQLite connection per process. Each TestClient runs
+    the app on its own thread, and each test has its own MNEVA_HOME, so a
+    connection cached by an earlier test is on the wrong thread and the wrong
+    home. (In `mneva remote` one event-loop thread serves every request.)"""
+    from mneva import mcp_server
+
+    monkeypatch.setattr(mcp_server, "_indexer", None)
+
+
 def _rpc(method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": 1, "method": method, "params": params or {}}
 
@@ -59,16 +70,25 @@ def test_bearer_token_lists_only_the_remote_tools(tmp_mneva_home: Path) -> None:
         )
     assert resp.status_code == 200, resp.text
     tools = {t["name"]: t for t in resp.json()["result"]["tools"]}
-    assert set(tools) == {
-        "replay_context",
-        "search_memory",
-        "list_recent_memories",
-        "capture_memory",
-        "get_status",
-    }
-    # No deleting over the internet, and no caller-chosen path for git to run in.
+    # Read-only: no deleting, no writing (a remote write would plant text every
+    # other AI tool reads as background), no caller-chosen path for git.
+    assert set(tools) == {"replay_context", "search_memory", "list_recent_memories", "get_status"}
     for tool in tools.values():
         assert "repo_path" not in tool["inputSchema"].get("properties", {})
+
+
+def test_status_does_not_reveal_the_home_path(tmp_mneva_home: Path) -> None:
+    with _client() as client:
+        result = _tool_call(client, f"/{TOKEN}/mcp", "get_status", {})
+    assert "home" not in result["structuredContent"]
+    assert str(tmp_mneva_home) not in result["content"][0]["text"]
+
+
+@pytest.mark.parametrize("token", ["", "short", "Z" * 32])
+def test_weak_or_empty_token_refuses_to_build(token: str) -> None:
+    """An empty token would otherwise match an empty `Bearer ` header."""
+    with pytest.raises(ValueError):
+        remote.build_app(token)
 
 
 def test_token_in_path_reads_the_profile(tmp_mneva_home: Path) -> None:
@@ -117,9 +137,7 @@ def test_command_binds_localhost_only_and_hides_the_token_from_access_logs(
     token = load_config(ensure_home()).token
     assert f"https://x.example.org/{token}/mcp" in result.output
 
-    # The app the command serves tags what it captures as "remote".
+    # The app the command serves accepts the allowed tunnel hostname.
     with TestClient(seen["app"], base_url="https://x.example.org") as client:
-        captured = _tool_call(
-            client, f"/{token}/mcp", "capture_memory", {"scope": "profile", "body": "remote note"}
-        )
-    assert captured["structuredContent"]["record"]["tool"] == "remote"
+        status = _tool_call(client, f"/{token}/mcp", "get_status", {})
+    assert "count" in status.get("structuredContent", {}), status

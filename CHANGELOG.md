@@ -19,8 +19,10 @@
   only and is off until you run it; you expose it with a tunnel you run yourself
   (for example cloudflared) and pass the tunnel's hostname with `--allow-host`.
   Every request needs your token, as a Bearer header or as the first part of the
-  URL path. Cloud agents get five tools: read the profile, search, list recent,
-  capture and status. Deleting memories and git lookups stay local-only.
+  URL path. It is read-only: cloud agents can read the profile, search, list
+  recent memories and check status. Writing, deleting and git lookups stay
+  with local clients, because text a cloud agent wrote into the profile would
+  be read as trusted background by every other AI tool.
 
 ### Fixed
 - Search finds Chinese, Japanese and Korean memories by any part of a sentence.
