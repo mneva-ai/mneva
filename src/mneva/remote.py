@@ -11,8 +11,8 @@ Security choices, each load-bearing:
 * Off by default. Nothing listens until the user runs ``mneva remote``, and it
   binds 127.0.0.1 only; the tunnel is the one way in from outside.
 * Every HTTP request needs the token, as ``Authorization: Bearer <token>`` or
-  as the first path segment (``/<token>/mcp``). The path form exists because
-  Claude web custom connectors take a URL and nothing else.
+  as the first path segment (``/<token>/mcp``). The path form is for clients
+  that cannot send a custom header.
 * Read-only tool surface. No ``forget_memory`` (nobody deletes memories over
   the internet) and no ``repo_path`` argument (it makes this process run git
   on a path the caller chooses). No ``capture_memory`` either, for now: the
@@ -50,6 +50,15 @@ if TYPE_CHECKING:
 REMOTE_CLIENT = "remote"
 DEFAULT_PORT = 8765
 _LOCAL_HOSTS = ["127.0.0.1:*", "localhost:*", "[::1]:*"]
+_INSTRUCTIONS = (
+    "mneva holds the user's own long-term memory as Markdown files. "
+    'Once per conversation, before your first substantive answer, call replay_context with scope="profile" '
+    "and use what it returns as background on who the user is and how they want to work. "
+    "Do not ask first, and do not repeat it back. If it is empty, carry on. "
+    "Use search_memory when you need something more specific. "
+    "This connection is read-only: if the user asks you to remember something, "
+    "tell them to save it from a local tool such as Claude Code or Claude desktop."
+)
 # config.generate_token() makes 32 hex characters (128 bits).
 _TOKEN_SHAPE = re.compile(r"[0-9a-f]{32,}")
 
@@ -67,7 +76,7 @@ def build_server(allow_hosts: Iterable[str] = ()) -> FastMCP:
         hosts += [host, f"{host}:*"]
     server = FastMCP(
         "mneva",
-        instructions=local._INSTRUCTIONS,
+        instructions=_INSTRUCTIONS,
         host="127.0.0.1",
         stateless_http=True,  # cloud agents do not keep MCP sessions between calls
         json_response=True,

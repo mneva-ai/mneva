@@ -92,7 +92,7 @@ def test_weak_or_empty_token_refuses_to_build(token: str) -> None:
 
 
 def test_token_in_path_reads_the_profile(tmp_mneva_home: Path) -> None:
-    """Claude web custom connectors take only a URL, so the token can live in the path."""
+    """Some clients cannot send a custom header, so the token can live in the path."""
     home = ensure_home()
     write_record(
         Record(id="p1", scope="profile", lifespan="permanent", tool="cli", body="我是 Nick 喜欢大白话中文"),
@@ -112,6 +112,30 @@ def test_tunnel_hostname_is_rejected_unless_allowed(tmp_mneva_home: Path) -> Non
         allowed = client.post(f"/{TOKEN}/mcp", json=_rpc("tools/list"), headers=HEADERS)
     assert refused.status_code != 200
     assert allowed.status_code == 200, allowed.text
+
+
+def test_instructions_do_not_point_at_tools_the_remote_lacks(tmp_mneva_home: Path) -> None:
+    init = _rpc(
+        "initialize",
+        {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}},
+    )
+    with _client() as client:
+        resp = client.post(f"/{TOKEN}/mcp", json=init, headers=HEADERS)
+    instructions = resp.json()["result"]["instructions"]
+    assert "replay_context" in instructions
+    assert "capture_memory" not in instructions
+
+
+def test_browser_origin_header_is_refused(tmp_mneva_home: Path) -> None:
+    """Pins the SDK's current behaviour: with DNS-rebinding protection on and no
+    allowed origins, a request carrying an Origin header is refused. Server-side
+    agents usually send none; if one does, this is the line to revisit."""
+    tunnel = "https://abc-def.trycloudflare.com"
+    with _client(allow_hosts=("abc-def.trycloudflare.com",), base_url=tunnel) as client:
+        resp = client.post(
+            f"/{TOKEN}/mcp", json=_rpc("tools/list"), headers={**HEADERS, "Origin": "https://muse.ai"}
+        )
+    assert resp.status_code == 403
 
 
 def test_command_binds_localhost_only_and_hides_the_token_from_access_logs(
