@@ -11,8 +11,8 @@ import json
 
 from mneva.native_host import EXTENSION_DIR
 
-VERSION = "0.4.0"
-FILES_SHA256 = "e430a1b91f134d6b7cbdcdc008ac3547bfcc72bcb2d886a7c82a95525cb3a85f"
+VERSION = "0.5.0"
+FILES_SHA256 = "376ffea3b9f45ef9f2f4feb1eb411131e9ff3811f3665474762adfc48244bb5d"
 
 
 def _files_sha256() -> str:

@@ -31,6 +31,7 @@ from typing import Any, BinaryIO
 from mneva import __version__
 from mneva.brief import DEFAULT_MAX_CHARS, PROFILE_SCOPE, render_brief
 from mneva.paths import mneva_home
+from mneva.settings_block import settings_text
 
 HOST_NAME = "org.mneva.brief"
 EXTENSION_DIR = Path(__file__).parent / "extension"
@@ -64,7 +65,7 @@ _MAX_BRIEF_CHARS = 20_000
 # Reported by `ping`. A store install updates the extension but not this
 # host, so the extension checks this list before sending a newer message type
 # and asks the user to run `mneva upgrade` when it is missing.
-SUPPORTED_TYPES = ("ping", "get_brief")
+SUPPORTED_TYPES = ("ping", "get_brief", "settings_text")
 
 
 class _Unrecoverable(Exception):
@@ -149,6 +150,11 @@ def _answer(message: Any) -> dict[str, Any]:
                 f"mneva capture --scope {PROFILE_SCOPE} --lifespan permanent --no-git -"
             ),
         }
+    if kind == "settings_text":
+        current, limit = message.get("current", ""), message.get("max_chars")
+        if not isinstance(current, str) or not isinstance(limit, int) or isinstance(limit, bool):
+            return _bad_request("current must be a string and max_chars an integer")
+        return settings_text(current, max_chars=min(max(limit, 1), _MAX_BRIEF_CHARS))
     return _bad_request(f"unknown request type {kind!r}")
 
 

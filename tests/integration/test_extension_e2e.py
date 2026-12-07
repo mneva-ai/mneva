@@ -310,3 +310,66 @@ def test_outdated_extension_reloads_once_and_open_tabs_keep_working(browser: Any
     # The loaded copy still is not 99.0.0, and it must not reload again.
     page.wait_for_timeout(3000)
     assert browser.service_workers == [worker]
+
+
+# ChatGPT's personalization page as measured on 2026-12-06, reduced to the
+# field the extension fills. The field arrives after the load event, as in
+# the real single-page app.
+SETTINGS_PAGE = """<!doctype html><html><body><script>
+setTimeout(() => {
+  const box = document.createElement("textarea");
+  box.id = "chatgpt-personalization-more-about-you";
+  box.value = "My own rules.";
+  document.body.append(box);
+}, 1000);
+</script></body></html>"""
+
+
+def _popup(context: Any) -> Any:
+    page = context.new_page()
+    page.goto(f"chrome-extension://{native_host.extension_ids()[0]}/popup.html")
+    page.wait_for_selector("#settings:not([hidden])", timeout=WAIT_MS)
+    return page
+
+
+def test_settings_fill_keeps_the_users_text_on_chatgpt(browser: Any) -> None:
+    # A tab the extension opens itself escapes Playwright's routing and would
+    # load the real site, so the test serves the page in its own tab and runs
+    # the fill step on it; opening the tab is the only part left out.
+    page = browser.new_page()
+    page.route(
+        "https://chatgpt.com/**",
+        lambda route: route.fulfill(content_type="text/html", body=SETTINGS_PAGE),
+    )
+    page.goto("https://chatgpt.com/settings/personalization?instructions=chatgpt")
+    worker = browser.service_workers[0] if browser.service_workers else browser.wait_for_event("serviceworker")
+    reply = worker.evaluate(
+        """async () => {
+          const [tab] = await chrome.tabs.query({ url: "https://chatgpt.com/settings/*" });
+          return fillTab(SETTINGS.chatgpt, tab.id);
+        }"""
+    )
+    text: str = page.input_value("#chatgpt-personalization-more-about-you")
+
+    assert reply["ok"] is True and reply["records"] == 1
+    assert text.startswith("My own rules.\n\n")
+    assert text.count("E2E-PROFILE-我") == 1
+    assert text.rstrip().endswith("[end of mneva profile]")
+
+
+def test_settings_button_for_claude_hands_over_the_text(browser: Any) -> None:
+    browser.route("https://claude.ai/**", lambda route: route.fulfill(content_type="text/html", body=""))
+    popup = _popup(browser)
+    popup.click("#settings button[data-site=claude]")
+    popup.wait_for_function(
+        "() => !['', 'Opening the settings page…'].includes(document.getElementById('settings-result').innerText)",
+        timeout=WAIT_MS,
+    )
+    result = popup.locator("#settings-result")
+
+    # Headless Chromium may refuse the clipboard; then the text is shown to copy.
+    assert result.get_attribute("class") != "bad"
+    if result.locator("textarea").count():
+        assert "E2E-PROFILE-我" in result.locator("textarea").input_value()
+    else:
+        assert result.inner_text().startswith("Copied.")

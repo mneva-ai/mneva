@@ -25,5 +25,12 @@
   "startWindows": {"message": "Windows：打开 PowerShell，粘贴"},
   "startMacLinux": {"message": "macOS 或 Linux：打开终端，粘贴"},
   "startThen": {"message": "装好后，用 mneva profile 写下你的档案，再新开一个对话，档案就会出现在输入框里。"},
-  "startHelp": {"message": "装不上？去 mneva.org 看看"}
+  "startHelp": {"message": "装不上？去 mneva.org 看看"},
+  "settingsTitle": {"message": "写进账号设置，手机 App 也能用"},
+  "settingsNote": {"message": "把档案放进网站的账号设置，这个网站的手机 App 也会读到。你在网站上点保存才会生效。"},
+  "settingsWorking": {"message": "正在打开设置页…"},
+  "settingsCopied": {"message": "已复制。粘贴到设置框里；如果里面已有旧的 mneva 段落，替换掉那一段。"},
+  "settingsNoRoom": {"message": "设置框已经快满了，放不下任何一条档案。"},
+  "settingsBroken": {"message": "设置框里 mneva 的起止标记不完整。请先在那里删掉旧的 mneva 段落，再试一次。"},
+  "settingsCopyByHand": {"message": "复制下面这段，再粘贴到网站的设置框里："}
 }

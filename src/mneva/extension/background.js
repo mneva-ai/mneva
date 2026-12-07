@@ -59,7 +59,114 @@ async function reloadIfUpdated(reply) {
   setTimeout(() => chrome.runtime.reload(), RELOAD_DELAY_MS);
 }
 
+// Account settings reach every chat on the account, the phone apps included.
+// The extension fills the field and the user's own Save click on the site is
+// the acceptance; it never saves for them. ChatGPT checked on 2026-12-06:
+// "More about you" on this page, empty by default, 1500 characters on free
+// accounts (5000 on paid ones, per OpenAI's help page). Claude's settings
+// page could not be inspected, so it gets copy and open instead of a fill.
+const SETTINGS = {
+  chatgpt: {
+    url: "https://chatgpt.com/settings/personalization?instructions=chatgpt",
+    field: "#chatgpt-personalization-more-about-you",
+    maxChars: 1500,
+  },
+  claude: { url: "https://claude.ai/settings/general", field: null, maxChars: BRIEF_CHARS },
+};
+const FIELD_WAIT_MS = 20000;
+
+// A closed tab or a page that never finishes loading must not leave the
+// popup waiting; the caller falls back to copy and open.
+const LOAD_WAIT_MS = 30000;
+
+function waitForLoad(tabId) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      chrome.tabs.onUpdated.removeListener(done);
+      reject(new Error("load timeout"));
+    }, LOAD_WAIT_MS);
+    function done(id, info) {
+      if (id !== tabId || info.status !== "complete") return;
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(done);
+      resolve();
+    }
+    chrome.tabs.onUpdated.addListener(done);
+    // The load may have finished before the listener was added.
+    chrome.tabs.get(tabId).then((tab) => tab.status === "complete" && done(tabId, tab), reject);
+  });
+}
+
+// Runs in the page. These are single-page apps: the field appears some time
+// after the load event.
+async function readField(selector, waitMs) {
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    const el = document.querySelector(selector);
+    if (el && el.tagName === "TEXTAREA") return el.value;
+    if (Date.now() >= deadline) return null;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
+// Runs in the page. insertText keeps the site's own undo and change
+// tracking; a tab in the background may refuse it, so fall back to the
+// value setter plus an input event, which React-style pages also accept.
+function fillField(selector, text) {
+  const el = document.querySelector(selector);
+  if (!el) return false;
+  el.focus();
+  el.select();
+  document.execCommand("insertText", false, text);
+  if (el.value !== text) {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(el, text);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  return el.value === text;
+}
+
+async function inPage(tabId, func, args) {
+  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func, args });
+  return result;
+}
+
+// The popup stays open while this runs in a background tab, so it can copy
+// the fallback text: a service worker has no clipboard.
+async function fillSettings(name) {
+  const site = SETTINGS[name];
+  if (!site) return { ok: false, reason: "bad_request" };
+  const copyInstead = async (reason, tabId) => {
+    const reply = await askHost({ type: "settings_text", current: "", max_chars: site.maxChars });
+    if (!reply.ok) return { ok: false, reason: reply.error, message: reply.message, tabId, url: site.url };
+    return { ok: false, reason, copy: reply.text, tabId, url: site.url };
+  };
+  if (!site.field) return copyInstead("no_adapter");
+  const tab = await chrome.tabs.create({ url: site.url, active: false });
+  try {
+    await waitForLoad(tab.id);
+    return (await fillTab(site, tab.id)) || copyInstead("no_field", tab.id);
+  } catch (error) {
+    // Not signed in, a closed tab, a changed page: the user can still paste.
+    return copyInstead("error", tab.id);
+  }
+}
+
+// Separate from opening the tab so the browser test can run it on a page it
+// serves itself. Returns null when the field never showed up.
+async function fillTab(site, tabId) {
+  const current = await inPage(tabId, readField, [site.field, FIELD_WAIT_MS]);
+  if (current === null) return null;
+  const reply = await askHost({ type: "settings_text", current, max_chars: site.maxChars });
+  if (!reply.ok) return { ok: false, reason: reply.error, message: reply.message, tabId };
+  if (!(await inPage(tabId, fillField, [site.field, reply.text]))) return null;
+  return { ok: true, tabId, records: reply.records, skipped: reply.skipped };
+}
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message && message.type === "fill_settings") {
+    fillSettings(message.site).then(sendResponse);
+    return true;
+  }
   if (message && message.type === "get_brief") {
     askHost({ type: "get_brief", max_chars: BRIEF_CHARS }).then(async (reply) => {
       await showStatus(reply);

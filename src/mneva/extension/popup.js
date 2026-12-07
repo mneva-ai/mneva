@@ -18,6 +18,9 @@ async function showStatus() {
   if (reply && reply.ok) {
     status.textContent = t("statusConnected", reply.version);
     status.className = "ok";
+    // An older mneva program cannot render the settings text; the rest of
+    // the popup still works with it.
+    if ((reply.supports || []).includes("settings_text")) document.getElementById("settings").hidden = false;
     return;
   }
   status.textContent = (reply && reply.message) || t("statusNoReply");
@@ -67,6 +70,52 @@ async function showSites() {
     }
     container.append(row);
   }
+}
+
+const SETTINGS_MESSAGES = { no_room: "settingsNoRoom", broken_markers: "settingsBroken" };
+
+async function fillSettings(button) {
+  const result = document.getElementById("settings-result");
+  result.className = "";
+  result.textContent = t("settingsWorking");
+  const reply = await chrome.runtime.sendMessage({ type: "fill_settings", site: button.dataset.site });
+  if (reply && reply.ok) {
+    // Showing the tab closes this popup; the page itself shows the text.
+    await chrome.tabs.update(reply.tabId, { active: true });
+    return;
+  }
+  if (reply && reply.copy) {
+    try {
+      await navigator.clipboard.writeText(reply.copy);
+      result.textContent = t("settingsCopied");
+    } catch {
+      // Show the text to copy by hand rather than lose it.
+      const box = document.createElement("textarea");
+      box.readOnly = true;
+      box.value = reply.copy;
+      result.textContent = t("settingsCopyByHand");
+      result.append(box);
+      box.select();
+      return;
+    }
+    setTimeout(async () => {
+      if (reply.tabId !== undefined) await chrome.tabs.update(reply.tabId, { active: true });
+      else await chrome.tabs.create({ url: reply.url });
+    }, 2500);
+    return;
+  }
+  result.className = "bad";
+  const key = reply && SETTINGS_MESSAGES[reply.reason];
+  result.textContent = key ? t(key) : (reply && reply.message) || t("statusNoReply");
+  // A full field or broken markers are fixed on the page itself, so show the
+  // tab that was opened in the background instead of leaving it hidden.
+  if (reply && reply.tabId !== undefined) {
+    setTimeout(() => chrome.tabs.update(reply.tabId, { active: true }), 4000);
+  }
+}
+
+for (const button of document.querySelectorAll("#settings button")) {
+  button.addEventListener("click", () => fillSettings(button));
 }
 
 showStatus();
