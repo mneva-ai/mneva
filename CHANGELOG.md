@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+- Search finds Chinese, Japanese and Korean memories by any part of a sentence.
+  These languages are written without spaces, so a whole clause used to be one
+  search token: searching "测试水果" missed a memory that said
+  "我最喜欢的测试水果是榴莲". Runs of these characters are now split into
+  overlapping two-character tokens. Search reads the Markdown text at query time,
+  so existing memories are found without a reindex.
+
 ## [0.8.0] - 2026-12-01
 
 ### Added

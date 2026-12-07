@@ -190,3 +190,52 @@ def test_failed_rebuild_does_not_stamp_the_schema_version(
     assert int(idx._conn.execute("PRAGMA user_version").fetchone()[0]) != 99
     # And the partial write must be gone, not half-applied.
     assert idx.status()["count"] == 5
+
+
+def _index(home: Path, *records: Record) -> Indexer:
+    idx = Indexer(home / "mneva.sqlite")
+    for rec in records:
+        write_record(rec, home=home)
+        idx.add(rec)
+    return idx
+
+
+def test_chinese_query_matches_part_of_a_sentence(tmp_mneva_home: Path) -> None:
+    """Regression: a Chinese run without spaces used to be one giant token.
+
+    On 2026-12-05 Claude desktop searched mneva four times for a memory that
+    was there and got zero hits, because "我最喜欢的测试水果是" was a single
+    token and the query "最喜欢的测试水果" was a different one.
+    """
+    home = ensure_home()
+    idx = _index(home, _record("zh", "跨工具记忆测试 我最喜欢的测试水果是 榴莲-7731。"))
+    assert [h.id for h in idx.search("最喜欢的测试水果")] == ["zh"]
+    assert [h.id for h in idx.search("水果 fruit")] == ["zh"]
+
+
+def test_chinese_query_does_not_match_unrelated_chinese(tmp_mneva_home: Path) -> None:
+    home = ensure_home()
+    idx = _index(
+        home,
+        _record("fruit", "我最喜欢的测试水果是榴莲"),
+        _record("weather", "今天下午天气很好"),
+    )
+    assert [h.id for h in idx.search("测试水果")] == ["fruit"]
+
+
+def test_chinese_and_latin_written_together_are_both_searchable(tmp_mneva_home: Path) -> None:
+    home = ensure_home()
+    idx = _index(home, _record("mix", "用mneva档案记住偏好"))
+    assert [h.id for h in idx.search("mneva")] == ["mix"]
+    assert [h.id for h in idx.search("档案")] == ["mix"]
+
+
+def test_japanese_and_korean_runs_are_split_too(tmp_mneva_home: Path) -> None:
+    home = ensure_home()
+    idx = _index(
+        home,
+        _record("ja", "東京で打ち合わせ"),
+        _record("ko", "내일회의준비"),
+    )
+    assert [h.id for h in idx.search("打ち合わせ")] == ["ja"]
+    assert [h.id for h in idx.search("회의")] == ["ko"]

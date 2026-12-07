@@ -50,11 +50,26 @@ def try_load_sqlite_vec(conn: sqlite3.Connection) -> bool:
         return False
 
 
-_TOKEN = re.compile(r"\w+", re.UNICODE)
+# Chinese, Japanese and Korean are written without spaces, so `\w+` used to
+# turn a whole clause ("我最喜欢的测试水果是") into one token, and a query for any
+# part of it ("测试水果") matched nothing. CJK runs are now split into
+# overlapping two-character tokens (测试, 试水, 水果), the usual approach when
+# there is no word segmenter; everything else still splits on word boundaries.
+# Known limit: a one-character query only matches a one-character run.
+_CJK = "぀-ヿ㐀-䶿一-鿿豈-﫿가-힯"
+_TOKEN = re.compile(rf"([{_CJK}]+)|([^\W{_CJK}]+)")
 
 
 def _tokenize(text: str) -> list[str]:
-    return [t.lower() for t in _TOKEN.findall(text)]
+    tokens: list[str] = []
+    for cjk, word in _TOKEN.findall(text):
+        if word:
+            tokens.append(word.lower())
+        elif len(cjk) == 1:
+            tokens.append(cjk)
+        else:
+            tokens.extend(cjk[i : i + 2] for i in range(len(cjk) - 1))
+    return tokens
 
 
 class Indexer:
