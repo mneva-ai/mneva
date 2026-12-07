@@ -24,7 +24,9 @@
   with local clients, because text a cloud agent wrote into the profile would
   be read as trusted background by every other AI tool. Only the `profile`
   scope is shared unless you add more with `--scope`, results leave out local
-  repo paths, and the command never prints your token.
+  repo paths, and the command never prints your token. The profile comes under a
+  neutral heading whatever tool name the agent sends (Muse sends "muse"), since
+  no cloud agent can run the mneva CLI that the per-tool headings describe.
 
 ### Fixed
 - Search finds Chinese, Japanese and Korean memories by any part of a sentence.

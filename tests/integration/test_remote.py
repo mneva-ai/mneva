@@ -106,6 +106,24 @@ def test_token_in_path_reads_the_profile(tmp_mneva_home: Path) -> None:
     assert "我是 Nick" in result["content"][0]["text"]
 
 
+def test_any_tool_name_gets_the_profile_under_a_neutral_heading(tmp_mneva_home: Path) -> None:
+    """Cloud agents name themselves (Muse sent tool="muse"); none of them runs the mneva CLI."""
+    home = ensure_home()
+    write_record(
+        Record(id="p1", scope="profile", lifespan="permanent", tool="cli", body="我是 Nick"),
+        home=home,
+    )
+    with _client() as client:
+        texts = [
+            _tool_call(client, f"/{TOKEN}/mcp", "replay_context", args)["content"][0]["text"]
+            for args in ({"tool": "muse", "scope": "profile"}, {"scope": "profile"})
+        ]
+    for text in texts:
+        assert "我是 Nick" in text
+        assert "error" not in text.split("\n", 1)[0]
+        assert "Claude Code" not in text and "mneva replay" not in text
+
+
 def test_tunnel_hostname_is_rejected_unless_allowed(tmp_mneva_home: Path) -> None:
     """A tunnel forwards its own Host header; DNS-rebinding protection must not be switched off."""
     tunnel = "https://abc-def.trycloudflare.com"

@@ -12,6 +12,8 @@ TEMPLATE_FILES: dict[str, str] = {
     "claude-code": "claude-code.reference.md",
     "cursor": "cursor.rules.md",
     "codex": "codex.agents.md",
+    # For clients that cannot run the mneva CLI (cloud agents over `mneva remote`).
+    "generic": "generic.background.md",
 }
 
 VALID_TOOLS: frozenset[str] = frozenset(TEMPLATE_FILES)

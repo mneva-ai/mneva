@@ -109,13 +109,19 @@ def build_server(allow_hosts: Iterable[str] = (), scopes: Iterable[str] = DEFAUL
     )
 
     @server.tool()
-    def replay_context(tool: str = "claude-code", scope: str | None = None) -> str:
-        """Return the user's background as Markdown. Call once per conversation with scope="profile"."""
+    def replay_context(tool: str = "", scope: str | None = None) -> str:
+        """Return the user's background as Markdown. Call once per conversation with scope="profile".
+
+        ``tool`` is accepted for compatibility and ignored: cloud agents name
+        themselves freely (Muse sent "muse"), and none of them can run the
+        mneva CLI that the per-tool templates describe.
+        """
+        del tool
         picked = _shared_scope(scope)
         if picked is None:
             return _not_shared(scope)
         # FastMCP's decorator erases return types, hence the typed locals here and below.
-        text: str = local.replay_context(tool=tool, scope=picked)
+        text: str = local.replay_context(tool="generic", scope=picked)
         return text
 
     @server.tool()
