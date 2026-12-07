@@ -75,16 +75,25 @@ const SETTINGS = {
 };
 const FIELD_WAIT_MS = 20000;
 
+// A closed tab or a page that never finishes loading must not leave the
+// popup waiting; the caller falls back to copy and open.
+const LOAD_WAIT_MS = 30000;
+
 function waitForLoad(tabId) {
-  return new Promise((resolve) => {
-    const done = (id, info) => {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      chrome.tabs.onUpdated.removeListener(done);
+      reject(new Error("load timeout"));
+    }, LOAD_WAIT_MS);
+    function done(id, info) {
       if (id !== tabId || info.status !== "complete") return;
+      clearTimeout(timer);
       chrome.tabs.onUpdated.removeListener(done);
       resolve();
-    };
+    }
     chrome.tabs.onUpdated.addListener(done);
     // The load may have finished before the listener was added.
-    chrome.tabs.get(tabId).then((tab) => tab.status === "complete" && done(tabId, tab));
+    chrome.tabs.get(tabId).then((tab) => tab.status === "complete" && done(tabId, tab), reject);
   });
 }
 

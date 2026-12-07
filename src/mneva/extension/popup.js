@@ -107,6 +107,11 @@ async function fillSettings(button) {
   result.className = "bad";
   const key = reply && SETTINGS_MESSAGES[reply.reason];
   result.textContent = key ? t(key) : (reply && reply.message) || t("statusNoReply");
+  // A full field or broken markers are fixed on the page itself, so show the
+  // tab that was opened in the background instead of leaving it hidden.
+  if (reply && reply.tabId !== undefined) {
+    setTimeout(() => chrome.tabs.update(reply.tabId, { active: true }), 4000);
+  }
 }
 
 for (const button of document.querySelectorAll("#settings button")) {
