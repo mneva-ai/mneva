@@ -55,6 +55,7 @@ The target widens from people who work through CLI agents to ordinary workers wh
 - When a field is too small (free ChatGPT custom instructions are about 1,500 characters), the engine writes a short version (who I am, preferences, current priorities) that is shown on the accept page and written only after acceptance.
 - When a write fails (site changed, not logged in), the extension copies the text, opens that site's settings page and asks the user to paste. It never blocks.
 - All five sites. The remote connector stays later, for the Claude phone app only.
+- **2026-12-06, slice 1 shipped ahead of Release 2 (extension 0.5.0):** a popup button per site instead of the accept page, because the review UI does not exist yet. The extension fills the field and never saves; the user's own Save click on the site is the acceptance. ChatGPT fills "More about you"; Claude gets copy and open (its settings page is closed to the browser tools, so no selector could be checked). The short version is whole profile records that fit, not an engine-written summary.
 
 ### Why not the alternatives
 

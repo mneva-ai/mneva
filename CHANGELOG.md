@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+- Browser extension 0.5.0 can put the profile into a site's account
+  settings, which that site's phone app reads too. In the popup, under
+  "Account settings", ChatGPT fills the "More about you" field on
+  chatgpt.com's personalization page, keeping the user's own text and
+  changing only the part between mneva's markers; the user's own Save click
+  on the site is the acceptance, the extension never saves. Up to 1500
+  characters, whole profile records only. Claude's settings page could not
+  be inspected, so Claude gets the text copied and its settings page opened.
+  Broken markers (one missing, reversed or doubled) are refused, never
+  guessed. The native host answers a new `settings_text` request; an older
+  host hides the section instead of breaking the extension.
+
 ### Fixed
 - Search finds Chinese, Japanese and Korean memories by any part of a sentence.
   These languages are written without spaces, so a whole clause used to be one

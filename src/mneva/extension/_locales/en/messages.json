@@ -25,5 +25,12 @@
   "startWindows": {"message": "Windows: open PowerShell and paste"},
   "startMacLinux": {"message": "macOS or Linux: open Terminal and paste"},
   "startThen": {"message": "When it finishes, write your profile with mneva profile, then open a new chat. Your profile will be in the message box."},
-  "startHelp": {"message": "Didn't work? See mneva.org"}
+  "startHelp": {"message": "Didn't work? See mneva.org"},
+  "settingsTitle": {"message": "Account settings, phone apps too"},
+  "settingsNote": {"message": "Puts your profile into the site's account settings, which its phone app reads as well. Nothing changes until you click Save on the site."},
+  "settingsWorking": {"message": "Opening the settings page…"},
+  "settingsCopied": {"message": "Copied. Paste it into the settings field; if an older mneva part is there, replace that part."},
+  "settingsNoRoom": {"message": "The settings field is too full for any profile record."},
+  "settingsBroken": {"message": "The mneva markers in the settings field are incomplete. Delete the old mneva part there, then try again."},
+  "settingsCopyByHand": {"message": "Copy this text, then paste it into the site's settings field:"}
 }

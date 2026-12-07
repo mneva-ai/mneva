@@ -211,6 +211,7 @@
       "id": "p1-web-users",
       "priority": "P1",
       "status": "in_progress",
+      "progress_2026_12_06": "Release 3 slice 1 pulled ahead of Release 2 (founder approved the plan 2026-12-06): popup 'Account settings' buttons, settings_block.py marker merge, host settings_text. ChatGPT fills 'More about you' (1500 chars, whole records); Claude is copy and open because its settings page cannot be inspected by the browser tools. Deviation: the accept step is the user's own Save click on the site, since the Release 2 review UI does not exist yet. Release 3 is not done: three other sites, the LLM short version, criteria 16 to 19.",
       "title": "Self-updating profile for web and phone users, in three releases",
       "description": "Founder decided 2026-10-20 (grilling Q1 to Q22). Release 1: one-line install (uv, mainland mirror command in the Chinese README), Claude desktop registration, Chrome and Edge store listings. Release 2: opt-in recording of web chats (prompts, replies, file names), learning from it with Claude Code, Codex or a DeepSeek key, review in the extension. Release 3: write the accepted profile into each site's account settings (marked block only) so phone apps get it. Full design: .claude/specs/p1-web-users.spec.md.",
       "context": {

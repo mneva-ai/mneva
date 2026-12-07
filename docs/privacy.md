@@ -1,6 +1,6 @@
 # mneva browser extension: privacy policy
 
-Last updated: 2026-11-29. Applies to the mneva extension for Chrome and Microsoft Edge, version 0.4.0 and later.
+Last updated: 2026-11-29. Applies to the mneva extension for Chrome and Microsoft Edge, version 0.4.0 and later; the account settings section applies from 0.5.0.
 
 ## What the extension does
 
@@ -20,6 +20,10 @@ Nothing else leaves your computer. The popup also shows, for each site, when the
 ## What the extension reads on the AI sites
 
 On the eight sites above, the extension checks the page address to tell whether you are starting a new chat, finds the chat input box, and checks that it is empty before placing your profile in it. It does not read, record or send your conversations.
+
+## Account settings (from version 0.5.0)
+
+Only when you click ChatGPT or Claude under "Account settings" in the popup: for ChatGPT, the extension opens chatgpt.com's personalization page, reads the "More about you" field, asks the mneva program on your computer for the field's new text, and fills it in. It changes only the part between mneva's own start and end lines and keeps the rest of your text. It never clicks Save: nothing changes on your account until you do. For Claude, and whenever the ChatGPT field cannot be found, it copies the profile to your clipboard and opens the site's settings page so you can paste it yourself. The field's text goes only to the mneva program on the same computer.
 
 ## Permissions and why each is needed
 
