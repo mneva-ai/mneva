@@ -28,6 +28,8 @@ from mneva.upgrade import UVX, detect_install_method
 SERVER_NAME = "mneva"
 PROFILE_TEMPLATE_NAME = "profile-template.md"
 _CLI_TIMEOUT_SECONDS = 60
+CHROME_STORE_URL = "https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe"
+EDGE_STORE_URL = "https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd"
 
 PROFILE_TEMPLATE = """\
 ## Who I am
@@ -174,23 +176,24 @@ def _install_extension(*, dry_run: bool) -> Path:
 def _next_steps(template: Path, extension: Path) -> str:
     return f"""
 Next steps:
-  1. Fill in {template}.
-  2. In Claude Code or Codex, say: "Read {template} and save each section
-     to mneva with capture_memory, scope profile, lifespan permanent."
-     One record per section lets a short brief drop a whole section
-     instead of cutting one in half.
-  3. Check it: mneva brief
+  1. Write your profile: mneva profile
+     It opens {template} in a text editor. Fill in the sections,
+     save, and press Enter; each section is saved into mneva. Run it again
+     whenever you want to change something.
+  2. Check it: mneva brief
      For tools without MCP: mneva brief --copy, then paste into that tool's
      "about you" setting (ChatGPT: add --max-chars 1500). mneva reminds you
      when your profile changes after a copy.
-  4. Restart Claude Code, Codex or the Claude desktop app. mneva tells them to
+  3. Restart Claude Code, Codex or the Claude desktop app. mneva tells them to
      read your profile at the start of each conversation; if one skips it,
      say "read my mneva profile".
-  5. Browser (ChatGPT, Claude, Gemini, Doubao and Grok on the web), in Chrome
-     or Edge: open chrome://extensions (Edge: edge://extensions), turn on
-     Developer mode, click "Load unpacked" and pick {extension}
-     New chats then start with your profile. Needed once, until the extension
-     is in the Chrome and Edge stores.
+  4. Browser (ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao and Kimi on the
+     web): install the mneva extension from your browser's store.
+     Chrome: {CHROME_STORE_URL}
+     Edge:   {EDGE_STORE_URL}
+     New chats then start with your profile. If you cannot use the store,
+     open chrome://extensions (Edge: edge://extensions), turn on Developer
+     mode, click "Load unpacked" and pick {extension}
 """
 
 

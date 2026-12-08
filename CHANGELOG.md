@@ -3,6 +3,15 @@
 ## [Unreleased]
 
 ### Added
+- `mneva profile` opens your profile in a text editor (Notepad on Windows,
+  TextEdit on macOS, `$VISUAL`/`$EDITOR` when set) and, after you save and
+  press Enter, saves each `## ` section as one permanent profile record.
+  Sections still holding the template's hint are skipped. Running it again
+  updates changed sections in place, removes the record of a section you
+  emptied, and leaves profile records from `capture`, `learn` or AI tools
+  alone; a section already saved word for word is not duplicated.
+  `mneva setup` now names it as the first next step, and `mneva brief`
+  suggests it when there is no profile yet.
 - Browser extension 0.5.0 can put the profile into a site's account
   settings, which that site's phone app reads too. In the popup, under
   "Account settings", ChatGPT fills the "More about you" field on
@@ -32,6 +41,8 @@
 - The browser extension is in the Chrome Web Store and Edge Add-ons
   (extension 0.4.0). Both READMEs now point to the store listings and keep
   loading it by hand as a fallback, and the roadmap item is checked off.
+- `mneva setup`'s next steps link to the two store listings; loading the
+  extension by hand stays as the fallback.
 
 ### Fixed
 - Search finds Chinese, Japanese and Korean memories by any part of a sentence.
