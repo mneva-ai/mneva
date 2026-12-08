@@ -60,19 +60,29 @@ Run `mneva brief` to see the profile your AI tools will get.
 
 ### 2. Turn on the browser extension
 
-The extension is not in the Chrome or Edge store yet, so you load it by hand once:
+Install it from your browser's store:
+
+- **Chrome:** [mneva in the Chrome Web Store](https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe)
+- **Edge:** [mneva in Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd)
+
+The store extension talks to mneva 0.8.0 or later. If you installed an older mneva, run `mneva upgrade` first. If you loaded the extension by hand before, remove that copy in `chrome://extensions` or `edge://extensions` so your profile is not inserted twice.
+
+<details>
+<summary>Can't use the store? Load it by hand</summary>
 
 1. Open `chrome://extensions` in Chrome, or `edge://extensions` in Edge.
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and pick the folder `~/.mneva/extension` (on Windows: `C:\Users\<you>\.mneva\extension`).
 
-New chats on ChatGPT, Claude, Gemini, Grok and Doubao now start with your profile. On any other site, press Alt+Shift+M to insert it. The extension's popup turns it off per site. It reads the profile from your own computer through the bridge `mneva setup` registered: there is no server to run and no token. The profile text goes only into the chats you start.
+</details>
+
+New chats on ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao and Kimi now start with your profile. On any other site, press Alt+Shift+M to insert it. The extension's popup turns it off per site. It reads the profile from your own computer through the bridge `mneva setup` registered: there is no server to run and no token. The profile text goes only into the chats you start.
 
 ### 3. Keep it current
 
 - Edit your profile whenever you like: `mneva capture` adds a record, and the Markdown files under `~/.mneva/store/` can be edited directly.
 - If you use Claude Code or Codex, `mneva learn` reads the prompts you typed there and proposes edits to your profile. Nothing changes until you accept with `mneva learn --accept 1,2` (or `all`), or drop them with `mneva learn --discard`. Once you have a profile, this runs by itself about once a day when a Claude Code or Codex session starts, and the next conversation mentions any edits waiting for you. Set `MNEVA_LEARN_AUTO=0` to turn that off.
-- `mneva upgrade` updates mneva and refreshes the extension, which reloads itself.
+- `mneva upgrade` updates mneva. The store extension updates itself through the store; a copy you loaded by hand is refreshed by `mneva upgrade` and reloads itself.
 
 ## What works where
 
@@ -224,7 +234,7 @@ mneva is in **alpha**.
 - [X] **v0.5**: `mneva learn` proposes profile edits from the prompts you typed into Claude Code and Codex; nothing changes until you accept
 - [X] **v0.6**: `mneva learn` runs by itself about once a day
 - [X] **v0.7**: one-line install with a mirror mode for mainland China; `mneva setup` connects the Claude desktop app
-- [ ] **Next**: the extension in the Chrome Web Store and Edge Add-ons, so it installs in one click
+- [X] **Store listings**: the extension in the Chrome Web Store and Edge Add-ons, so it installs in one click
 - [ ] **Then**: optional recording of your web chats, learning from them with Claude Code, Codex or a DeepSeek key, and reviewing suggested edits inside the extension
 - [ ] **After that**: writing your accepted profile into each site's own settings, so the phone apps get it too
 
