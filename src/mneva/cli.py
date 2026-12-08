@@ -13,6 +13,7 @@ from mneva.indexer import Indexer
 from mneva.learn import learn_command
 from mneva.paths import ensure_home
 from mneva.providers import ProviderError, get_provider
+from mneva.remote import remote_command
 from mneva.setup import setup_command
 from mneva.store import Record, forget_record, make_record_id, write_record
 from mneva.synth import digest_to_bootstrap, synthesize_2stage
@@ -344,6 +345,7 @@ app.add_command(brief_command)
 app.add_command(setup_command)
 app.add_command(upgrade_command)
 app.add_command(learn_command)
+app.add_command(remote_command)
 
 
 def _port_in_use(port: int) -> bool:

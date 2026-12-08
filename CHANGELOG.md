@@ -14,6 +14,19 @@
   Broken markers (one missing, reversed or doubled) are refused, never
   guessed. The native host answers a new `settings_text` request; an older
   host hides the section instead of breaking the extension.
+- `mneva remote` serves your memory to cloud agents such as Muse and Claude web
+  custom connectors, which only accept an HTTPS MCP URL. It listens on 127.0.0.1
+  only and is off until you run it; you expose it with a tunnel you run yourself
+  (for example cloudflared) and pass the tunnel's hostname with `--allow-host`.
+  Every request needs your token, as a Bearer header or as the first part of the
+  URL path. It is read-only: cloud agents can read the profile, search, list
+  recent memories and check status. Writing, deleting and git lookups stay
+  with local clients, because text a cloud agent wrote into the profile would
+  be read as trusted background by every other AI tool. Only the `profile`
+  scope is shared unless you add more with `--scope`, results leave out local
+  repo paths, and the command never prints your token. The profile comes under a
+  neutral heading whatever tool name the agent sends (Muse sends "muse"), since
+  no cloud agent can run the mneva CLI that the per-tool headings describe.
 
 ### Fixed
 - Search finds Chinese, Japanese and Korean memories by any part of a sentence.

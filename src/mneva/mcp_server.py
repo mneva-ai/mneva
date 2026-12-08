@@ -378,7 +378,7 @@ def replay_context(
     new chat session as opening context.
 
     Args:
-        tool: Tool identifier. Valid values: "claude-code", "cursor", "codex".
+        tool: Tool identifier. Valid values: "claude-code", "cursor", "codex", "generic".
         scope: Optional scope filter. ``None`` includes records from all scopes.
 
     Returns:
