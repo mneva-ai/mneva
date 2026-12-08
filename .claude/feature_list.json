@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-11-28",
+  "updated_at": "2026-12-08",
   "strategy_ref": "CLAUDE.md -> ## Current Strategy (2026-10-15 amendment); research + plan in docs/market-research-2026-10-15/",
-  "strategy_summary": "AMENDED 2026-11-28: direct public beta; mneva.org website (Cloudflare Pages, bilingual, own design) is the install entry and serves the install scripts; opening waits for the Edge listing, verified Doubao + new DeepSeek and Kimi adapters, and 0.8.0 on mainland mirrors (spec p1-public-beta, /autoplan go). Reddit outreach and desktop app still out. AMENDED 2026-10-20: target also includes ordinary workers who mainly use web and phone AI apps, including mainland China; their profile must keep itself current with only an occasional accept click (p1-web-users, three releases). Desktop app, landing page and Reddit outreach still out. Validation: founder dogfooding plus one real ordinary user per release. AMENDED 2026-10-15: one personal profile, owned as Markdown, carried across every AI tool a heavy AI user runs (Claude Code, Codex, chat apps, and via their MCPs, video/image tools). Target widened from developers to anyone who works through CLI agents daily. Founder is the target user; validation is dogfooding, not outreach. Markdown-as-truth, no account, reviewable, Obsidian all kept from the 2026-07-31 line.",
+  "strategy_summary": "AMENDED 2026-12-08: OpenAI, Microsoft, NVIDIA and Notion formed the Interoperable Context group (instructions, skills, plugins, docs move between agents via MCP, AGENTS.md, Agent Skills; platform memories carved out). Delivery is becoming shared infrastructure, so mneva is the source of the profile (learned, reviewed, owned as Markdown) rendered to fit each host. Order: beta gates unchanged and ordinary-user ease first (T5 mneva profile, T6 uninstall, store listing, site); then p1-profile-renderers; new adapters lean to Chinese tools; no own protocol. AMENDED 2026-11-28: direct public beta; mneva.org website (Cloudflare Pages, bilingual, own design) is the install entry and serves the install scripts; opening waits for the Edge listing, verified Doubao + new DeepSeek and Kimi adapters, and 0.8.0 on mainland mirrors (spec p1-public-beta, /autoplan go). Reddit outreach and desktop app still out. AMENDED 2026-10-20: target also includes ordinary workers who mainly use web and phone AI apps, including mainland China; their profile must keep itself current with only an occasional accept click (p1-web-users, three releases). Desktop app, landing page and Reddit outreach still out. Validation: founder dogfooding plus one real ordinary user per release. AMENDED 2026-10-15: one personal profile, owned as Markdown, carried across every AI tool a heavy AI user runs (Claude Code, Codex, chat apps, and via their MCPs, video/image tools). Target widened from developers to anyone who works through CLI agents daily. Founder is the target user; validation is dogfooding, not outreach. Markdown-as-truth, no account, reviewable, Obsidian all kept from the 2026-07-31 line.",
   "roadmap_design_ref": "docs/user-research-hn-reddit-2026-05-25.md sections 7-8",
   "features": [
     {
@@ -178,7 +178,8 @@
         "existing_pattern": "store/build.py and store/listing.md (store package), install/install.ps1 + install.sh (only script sources), .github/workflows/install-scripts.yml, src/mneva/native_host.py STORE_EXTENSION_IDS",
         "key_constraints": "Store extensions reach the native host only after mneva setup from a build that lists their IDs, so 0.8.0 carries both Edge and Chrome IDs and must sync to the Tsinghua and Tencent mirrors before the Edge listing is announced. Site is exempt from the Claude brand protocol; /design-consultation writes site/DESIGN.md. Site analytics only, cookieless; the product stays telemetry-free. No request to hosts blocked in mainland on first load. Reddit outreach and desktop app stay out. Account actions are the founder's.",
         "depends_on": "p1-web-users release 1 open items (store accounts, icons, screenshots, store IDs)",
-        "founder_actions": "Edge and Chrome drafts (IDs), Cloudflare + Namecheap DNS, WeCom permanent group code, 2FA on four accounts, a named mainland tester for Phase 1b and criteria 5 and 9"
+        "founder_actions": "Edge and Chrome drafts (IDs), Cloudflare + Namecheap DNS, WeCom permanent group code, 2FA on four accounts, a named mainland tester for Phase 1b and criteria 5 and 9",
+        "status_2026_12_08": "Done: 0.8.0 on PyPI; DeepSeek and Kimi adapters (#45); Edge package submitted 2026-12-04 (review result not yet recorded); mneva.org DNS on Cloudflare. Not done: T5 `mneva profile` and T6 `mneva uninstall` (no such commands yet); site not deployed: on 2026-12-08 https://mneva.org gave 522 and www.mneva.org served the old registrar parking page from imported DNS records. Usability check 2026-12-08: developers on Claude Code/Codex get a one-line install with automatic connection; an ordinary web user still needs PowerShell, writes the profile with capture flags or through Claude Code, and loads the extension in developer mode. These are exactly DX-1, DX-4 and the store listing, so they stay ahead of everything else."
       },
       "acceptance_criteria": [
         "/autoplan returns go (no CEO finding against a beta now; every blocking eng/DX finding folded into the spec) or every listed fix is done",
@@ -322,11 +323,58 @@
       "title": "Maintain a managed profile block in CLAUDE.md / AGENTS.md",
       "description": "Covers the symlink baseline: agents that read instruction files get the profile without MCP.",
       "context": {
-        "key_constraints": "Touch only the text between mneva's own begin/end markers; never rewrite the rest of the user's file. Opt-in."
+        "key_constraints": "Touch only the text between mneva's own begin/end markers; never rewrite the rest of the user's file. Opt-in.",
+        "part_of": "p1-profile-renderers (2026-12-08): build it there, together with p1-4-token-budgeted-replay. AGENTS.md is one of the standards the Interoperable Context letter names."
       },
       "acceptance_criteria": [
         "Content outside the markers is byte-identical after emit",
         "Running emit twice is a no-op"
+      ]
+    },
+    {
+      "id": "p1-profile-renderers",
+      "priority": "P1",
+      "status": "pending",
+      "title": "Render the profile to fit each host: budget, place, audience",
+      "description": "Decided 2026-12-08, starts after the public beta gates. Every host takes the profile in a different place with a different size limit: Muse auto-reads only MEMORY.md (20000 bytes, 268 bytes left on 2026-12-08 after the profile moved out), ChatGPT custom instructions take about 1500 characters, CLAUDE.md / AGENTS.md want a managed block. One rendering layer serves them all: a size budget (p1-4-token-budgeted-replay), a managed block writer (p1-emit-agent-instructions), and host-aware output, so a cloud caller never gets local-only lines such as the `mneva learn` pending nudge with a Claude Code command (Muse read it out to the founder on 2026-12-08). Mainly serves CLI-agent users; ordinary-user ease stays ahead of it.",
+      "context": {
+        "files": "src/mneva/replay.py, src/mneva/remote.py, src/mneva/settings_block.py (ChatGPT/Claude settings writer), src/mneva/cli.py brief",
+        "key_constraints": "replay_context today ignores the tool name and returns the generic heading; the remote server knows it serves a cloud caller. Keep one renderer, not one per host. No new file format: render from the Markdown records."
+      },
+      "acceptance_criteria": [
+        "A profile larger than the budget renders within it and keeps the highest-ranked records (pytest)",
+        "Output for a remote (cloud) caller contains no local command hints (pytest)",
+        "Managed block criteria of p1-emit-agent-instructions pass",
+        "Founder dogfood: Muse, Claude Code and ChatGPT settings each get a profile that fits without manual trimming"
+      ]
+    },
+    {
+      "id": "p1-format-interop",
+      "priority": "P1",
+      "status": "pending",
+      "title": "Map docs/format.md onto AGENTS.md and Agent Skills, and propose a user-level profile file",
+      "description": "Decided 2026-12-08. The Interoperable Context letter (interoperable-context.org) builds on MCP, AGENTS.md, Agent Skills and Agent Plugins; MCP, AGENTS.md and Agent Skills now sit in the Agentic AI Foundation. None of them says where a person's own cross-tool instructions live: agentsmd/agents.md issue #91 (global user-level AGENTS.md, 146 upvotes, open, last comment 2026-12-03) asks for it. Add a section to docs/format.md that maps mneva records to AGENTS.md and SKILL.md, then post a concrete proposal on issue #91 linking it. Email to join@interoperable-context.org sent 2026-12-08 from the founder; record any reply here.",
+      "context": {
+        "files": "docs/format.md",
+        "key_constraints": "Deepens moat 3 (open format others adopt). Do not invent a protocol and do not build around Agent Plugins (no spec found on 2026-12-08). Posting on GitHub is public: the founder approves the text first."
+      },
+      "acceptance_criteria": [
+        "docs/format.md has a mapping section reviewed by the founder",
+        "A proposal comment is posted on agentsmd/agents.md#91 with the founder's approval"
+      ]
+    },
+    {
+      "id": "p2-skill-export",
+      "priority": "P2",
+      "status": "pending",
+      "title": "Export the profile as an Agent Skill",
+      "description": "Decided 2026-12-08 as a supplement, not the main path. Agent Skills is an open standard in the Agentic AI Foundation, with many hosts including ChatGPT reported. By the spec's design a skill loads only its name and description until the task calls for it, while a profile must be present in every conversation, so the managed block and MCP stay primary. Value: reach hosts that accept uploaded skills without writing an adapter.",
+      "context": {
+        "key_constraints": "Check on real hosts whether the skill is loaded without being asked before claiming it in copy. Render through p1-profile-renderers."
+      },
+      "acceptance_criteria": [
+        "`mneva` writes a valid SKILL.md folder from the profile and refreshes it after an accepted learn",
+        "Tested on at least two hosts, results recorded"
       ]
     },
     {
@@ -337,7 +385,8 @@
       "description": "Claude.ai custom connectors and ChatGPT developer-mode connectors only accept a public HTTPS MCP URL. Serve MCP over streamable HTTP locally, require a token, and let the user expose it with their own tunnel (cloudflared or similar). No mneva-hosted relay, so still no account. 2026-12-05: founder moved this forward from 'later' (10/16 note) after the cross-tool test: Muse (muse.ai, Meta cloud agent) is a daily tool and can only reach mneva this way. Branch feat/remote-connector (draft PR #47): `mneva remote` built, unit and real-client tests green. Read-only after the security review (a remote capture would plant text every connected tool reads as trusted background); remote writes need a draft/review step first, founder to decide. Requests with an Origin header get 403 (SDK default); add allowed origins only if a real client sends one. Open items are the tunnel (cloudflared not installed, named tunnel on a founder-owned hostname so the URL survives restarts), autostart at logon, the security review, and checking that Muse accepts a custom MCP URL at all (undocumented by Meta).",
       "context": {
         "existing_pattern": "src/mneva/api.py (mneva serve), src/mneva/mcp_server.py",
-        "key_constraints": "Exposes personal memory on the public internet while the tunnel runs: auth is mandatory, default off, run gstack /cso before shipping. ChatGPT Plus connectors may be read-only; reading memory is enough, write-back comes from p1-history-import. Claude Free allows one custom connector. Copy must say 'no mneva cloud, no account', not 'zero cloud'."
+        "key_constraints": "Exposes personal memory on the public internet while the tunnel runs: auth is mandatory, default off, run gstack /cso before shipping. ChatGPT Plus connectors may be read-only; reading memory is enough, write-back comes from p1-history-import. Claude Free allows one custom connector. Copy must say 'no mneva cloud, no account', not 'zero cloud'.",
+        "status_2026_12_08": "#47 merged. Founder setup works: named tunnel on memory.mneva.org, logon autostart, Cloudflare Browser Integrity Check off for that host only; Muse calls replay_context at the start of every new conversation (acceptance passed 2026-12-08). Open: the Claude web and ChatGPT criterion. Decided 2026-12-08: stop here; no OAuth or remote writes for now, and do not offer it to ordinary users, because it needs a Cloudflare account, a domain and a tunnel. Revisit when the hosts' own MCP connectors settle."
       },
       "acceptance_criteria": [
         "Endpoint refuses requests without the token",
@@ -387,7 +436,8 @@
       "context": {
         "files": "src/mneva/replay.py (79 lines, currently the simplest module), src/mneva/cli.py replay command",
         "key_constraints": "Weakest differentiator (everyone is building this), so it goes last -- but it is the direct answer to the highest-frequency complaint, context bloat.",
-        "note_2026_10_15": "Becomes the mechanism behind p1-brief (task-sized profile brief). Build it as part of that entry."
+        "note_2026_10_15": "Becomes the mechanism behind p1-brief (task-sized profile brief). Build it as part of that entry.",
+        "note_2026_12_08": "Moved up as part of p1-profile-renderers: host size limits (Muse MEMORY.md 20000 bytes, ChatGPT about 1500 characters) make the budget the shared base of every delivery path, not a late extra."
       },
       "acceptance_criteria": [
         "replay respects the budget and degrades gracefully when memories exceed it"
