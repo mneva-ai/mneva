@@ -74,19 +74,29 @@ curl -LsSf https://raw.githubusercontent.com/mneva-ai/mneva/main/install/install
 
 ### 2. 打开浏览器扩展
 
-扩展还没上架 Chrome 和 Edge 的应用商店，所以现在要手动加载一次：
+从浏览器的应用商店安装：
+
+- **Chrome：**[Chrome 应用商店里的 mneva](https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe)
+- **Edge：**[Edge 加载项商店里的 mneva](https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd)
+
+商店版扩展需要 mneva 0.8.0 或更新的版本。如果你装的是旧版，先运行 `mneva upgrade`。如果你以前手动加载过扩展，请在 `chrome://extensions` 或 `edge://extensions` 里把那一份移除，免得档案被插入两次。
+
+<details>
+<summary>用不了商店？手动加载</summary>
 
 1. Chrome 里打开 `chrome://extensions`，Edge 里打开 `edge://extensions`。
 2. 打开 **开发者模式**。
 3. 点 **加载已解压的扩展程序**，选文件夹 `~/.mneva/extension`（Windows 上是 `C:\Users\<你的用户名>\.mneva\extension`）。
 
-之后在 ChatGPT、Claude、Gemini、Grok、豆包开新对话，都会自动带上你的档案。在别的网站按 Alt+Shift+M 插入。扩展弹窗里可以按网站关掉。档案通过 `mneva setup` 注册的本地通道从你自己的电脑读取，不用开服务，也不用密钥。档案内容只会进入你自己开的对话。
+</details>
+
+之后在 ChatGPT、Claude、Gemini、Grok、DeepSeek、豆包、Kimi 开新对话，都会自动带上你的档案。在别的网站按 Alt+Shift+M 插入。扩展弹窗里可以按网站关掉。档案通过 `mneva setup` 注册的本地通道从你自己的电脑读取，不用开服务，也不用密钥。档案内容只会进入你自己开的对话。
 
 ### 3. 让档案保持最新
 
 - 随时可以改档案：`mneva capture` 新增一条记录，也可以直接编辑 `~/.mneva/store/` 下的 Markdown 文件。
 - 如果你用 Claude Code 或 Codex，`mneva learn` 会读你在里面打过的提问，对档案提出修改建议。你接受之前什么都不会改：`mneva learn --accept 1,2`（或 `all`）接受，`mneva learn --discard` 放弃。有了档案以后，它每天会在你打开 Claude Code 或 Codex 时自己跑一次，有待确认的修改时，下一次对话会提一句。设置 `MNEVA_LEARN_AUTO=0` 可以关掉。
-- `mneva upgrade` 会更新 mneva 并刷新扩展，扩展会自己重新加载。
+- `mneva upgrade` 会更新 mneva。商店版扩展由商店自动更新；手动加载的那一份由 `mneva upgrade` 刷新，扩展会自己重新加载。
 
 ## 在哪里能用
 
@@ -238,7 +248,7 @@ mneva 处于 **alpha 阶段**。
 - [X] **v0.5**：`mneva learn` 根据你在 Claude Code 和 Codex 里打过的提问，提出档案修改建议，你接受之前什么都不改
 - [X] **v0.6**：`mneva learn` 每天自己跑一次
 - [X] **v0.7**：一行命令安装，带中国大陆镜像模式；`mneva setup` 接入 Claude 桌面版
-- [ ] **下一步**：扩展上架 Chrome 应用商店和 Edge 加载项商店，点一下就能装
+- [X] **商店上架**：扩展上架 Chrome 应用商店和 Edge 加载项商店，点一下就能装
 - [ ] **再往后**：可选地记录你的网页对话，用 Claude Code、Codex 或 DeepSeek 密钥从中学习，并在扩展里审阅修改建议
 - [ ] **之后**：把你确认过的档案写进各个网站自己的设置，手机 App 也能用上
 

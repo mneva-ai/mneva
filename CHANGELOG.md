@@ -28,6 +28,11 @@
   neutral heading whatever tool name the agent sends (Muse sends "muse"), since
   no cloud agent can run the mneva CLI that the per-tool headings describe.
 
+### Changed
+- The browser extension is in the Chrome Web Store and Edge Add-ons
+  (extension 0.4.0). Both READMEs now point to the store listings and keep
+  loading it by hand as a fallback, and the roadmap item is checked off.
+
 ### Fixed
 - Search finds Chinese, Japanese and Korean memories by any part of a sentence.
   These languages are written without spaces, so a whole clause used to be one
