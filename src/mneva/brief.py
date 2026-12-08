@@ -255,10 +255,9 @@ def brief_command(max_chars: int, scope: str, copy_: bool) -> None:
     if not result.included:
         if result.skipped:
             raise click.ClickException("nothing fits; raise --max-chars")
-        raise click.ClickException(
-            f"no permanent records in scope '{scope}'. Add one with: "
-            f"mneva capture --scope {scope} --lifespan permanent --no-git -"
-        )
+        capture = f"mneva capture --scope {scope} --lifespan permanent --no-git -"
+        how = f"mneva profile (or {capture})" if scope == PROFILE_SCOPE else capture
+        raise click.ClickException(f"no permanent records in scope '{scope}'. Add one with: {how}")
     if copy_:
         try:
             copy_to_clipboard(result.text)

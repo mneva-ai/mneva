@@ -12,6 +12,7 @@ from mneva.config import ConfigError, load_config, save_config
 from mneva.indexer import Indexer
 from mneva.learn import learn_command
 from mneva.paths import ensure_home
+from mneva.profile import profile_command
 from mneva.providers import ProviderError, get_provider
 from mneva.remote import remote_command
 from mneva.setup import setup_command
@@ -345,6 +346,7 @@ app.add_command(brief_command)
 app.add_command(setup_command)
 app.add_command(upgrade_command)
 app.add_command(learn_command)
+app.add_command(profile_command)
 app.add_command(remote_command)
 
 

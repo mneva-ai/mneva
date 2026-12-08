@@ -91,6 +91,12 @@ def test_setup_names_both_browsers_and_all_five_sites(
         assert name in result.output
 
 
+def test_setup_first_step_is_mneva_profile(tmp_mneva_home: Path, agents: FakeAgents) -> None:
+    result = CliRunner().invoke(app, ["setup"])
+
+    assert "1. Write your profile: mneva profile" in result.output
+
+
 def test_setup_registers_the_browser_bridge_and_says_how_to_load_the_extension(
     tmp_mneva_home: Path, agents: FakeAgents
 ) -> None:
@@ -98,6 +104,10 @@ def test_setup_registers_the_browser_bridge_and_says_how_to_load_the_extension(
 
     assert result.exit_code == 0, result.output
     assert "Browser bridge: registered" in result.output
+    assert "chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe" in result.output
+    assert "microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd" in (
+        result.output
+    )
     assert "Load unpacked" in result.output
     # A stable copy, not the package folder (uvx caches get pruned).
     assert str(tmp_mneva_home / "extension") in result.output
