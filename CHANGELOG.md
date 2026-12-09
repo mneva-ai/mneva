@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+### Added
+- `mneva uninstall` undoes `mneva setup`: it removes mneva from Claude Code
+  (user scope) and Codex, deletes the `mneva` entry from the Claude desktop
+  config (other servers and settings are kept; a config that does not parse
+  is left alone), removes the browser host registration for Chrome, Edge and
+  Chromium, and deletes `~/.mneva/extension`. Memories in `~/.mneva/store`
+  stay. It checks each agent afterwards and reports an entry that survived,
+  with the command to remove it. `--purge` also deletes the whole data folder
+  after you type `delete`; `--dry-run` shows what would happen. It does not
+  remove the program or touch PATH (uv's folder holds other tools too); the
+  closing notes give the command for your install method.
+
 ## [0.9.0] - 2026-12-08
 
 ### Added

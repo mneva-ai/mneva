@@ -85,6 +85,46 @@ def register(server: list[str], *, dry_run: bool, folder: Path | None) -> tuple[
     if dry_run:
         return True, f"{_LABEL}: would add mneva to {path}"
     config["mcpServers"] = {**servers, SERVER_NAME: entry(server)}
+    error = _write(path, config)
+    if error:
+        return False, error
+    return True, (
+        f"{_LABEL}: added to {path}. Quit Claude fully (also from the tray icon) "
+        "and reopen it to load mneva."
+    )
+
+
+def unregister(*, dry_run: bool, folder: Path | None) -> tuple[bool, str]:
+    """Remove mneva from the config in ``folder``, keeping everything else.
+
+    Returns (ok, line for the user).
+    """
+    if folder is None:
+        return True, f"{_LABEL}: not available on this system, skipped"
+    path = folder / CONFIG_NAME
+    if not path.exists():
+        return True, f"{_LABEL}: not registered, nothing to remove"
+    try:
+        config: Any = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as e:
+        return False, (
+            f"{_LABEL}: could not read {path} ({e}); left it unchanged. "
+            f'Delete the "{SERVER_NAME}" entry under "mcpServers" yourself.'
+        )
+    servers = config.get("mcpServers") if isinstance(config, dict) else None
+    if not isinstance(servers, dict) or SERVER_NAME not in servers:
+        return True, f"{_LABEL}: not registered, nothing to remove"
+    if dry_run:
+        return True, f"{_LABEL}: would remove mneva from {path}"
+    config["mcpServers"] = {k: v for k, v in servers.items() if k != SERVER_NAME}
+    error = _write(path, config)
+    if error:
+        return False, error
+    return True, f"{_LABEL}: removed from {path}"
+
+
+def _write(path: Path, config: Any) -> str | None:
+    """Write ``config`` to ``path``; returns an error line, or None."""
     # Write a sibling file and swap it in, so a crash mid-write cannot leave
     # Claude with a truncated config.
     tmp = path.with_name(path.name + ".mneva-tmp")
@@ -93,8 +133,5 @@ def register(server: list[str], *, dry_run: bool, folder: Path | None) -> tuple[
         os.replace(tmp, path)
     except OSError as e:
         tmp.unlink(missing_ok=True)
-        return False, f"{_LABEL}: failed to write {path} ({e})"
-    return True, (
-        f"{_LABEL}: added to {path}. Quit Claude fully (also from the tray icon) "
-        "and reopen it to load mneva."
-    )
+        return f"{_LABEL}: failed to write {path} ({e})"
+    return None

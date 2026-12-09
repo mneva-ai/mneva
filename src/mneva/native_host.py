@@ -18,10 +18,12 @@ just sees a dead host:
 from __future__ import annotations
 
 import base64
+import contextlib
 import hashlib
 import json
 import os
 import shlex
+import shutil
 import struct
 import subprocess
 import sys
@@ -218,6 +220,15 @@ def _registry_set(path: str, value: str) -> None:
         winreg.SetValueEx(key, "", 0, winreg.REG_SZ, value)
 
 
+def _registry_delete(path: str) -> None:
+    if sys.platform != "win32":
+        raise OSError("the registry exists only on Windows")
+    import winreg
+
+    with contextlib.suppress(FileNotFoundError):
+        winreg.DeleteKey(winreg.HKEY_CURRENT_USER, path)
+
+
 def _write_if_changed(path: Path, content: bytes, *, dry_run: bool) -> bool:
     if path.exists() and path.read_bytes() == content:
         return False
@@ -312,6 +323,38 @@ def register(launcher_argv: list[str], *, dry_run: bool = False) -> str:
     if not changed:
         return f"Browser bridge: already registered ({names}), left unchanged"
     return f"Browser bridge: {'would register' if dry_run else 'registered'} for {names}"
+
+
+def unregister(*, dry_run: bool = False) -> str:
+    """Undo `register`: the browser pointers, then ~/.mneva/native-host.
+
+    Removes only what carries mneva's host name, so it is safe to run when
+    nothing was registered. Returns one status line.
+    """
+    browsers = []
+    if sys.platform == "win32":
+        for browser, parent in _WINDOWS_REGISTRY_PARENTS.items():
+            key = f"{parent}\\{HOST_NAME}"
+            if _registry_get(key) is not None:
+                browsers.append(browser)
+                if not dry_run:
+                    _registry_delete(key)
+    else:
+        dirs = _MACOS_PROFILE_DIRS if sys.platform == "darwin" else _LINUX_PROFILE_DIRS
+        for browser, rel in dirs.items():
+            target = Path.home() / rel / "NativeMessagingHosts" / f"{HOST_NAME}.json"
+            if target.exists():
+                browsers.append(browser)
+                if not dry_run:
+                    target.unlink()
+    host_dir = mneva_home() / "native-host"
+    had_files = host_dir.exists()
+    if had_files and not dry_run:
+        shutil.rmtree(host_dir)
+    if not browsers and not had_files:
+        return "Browser bridge: not registered, nothing to remove"
+    names = ", ".join(browsers) or "no browser"
+    return f"Browser bridge: {'would remove' if dry_run else 'removed'} for {names}"
 
 
 if __name__ == "__main__":
