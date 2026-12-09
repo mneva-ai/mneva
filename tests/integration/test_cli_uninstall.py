@@ -134,8 +134,9 @@ def test_entry_that_survives_remove_is_reported(installed: Path, agents: FakeAge
     result = CliRunner().invoke(app, ["uninstall"])
 
     assert result.exit_code != 0
-    assert "Claude Code: still registered" in result.output
-    assert "mcp remove mneva" in result.output
+    assert "Claude Code: still registered; remove it yourself: claude mcp remove mneva\n" in (
+        result.output
+    )
 
 
 def test_unreadable_claude_config_is_left_alone(installed: Path, claude_config: Path) -> None:

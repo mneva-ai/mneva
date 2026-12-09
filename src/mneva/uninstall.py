@@ -57,6 +57,8 @@ def _unregister(client: AgentClient, *, dry_run: bool) -> bool:
         click.echo(f"{client.label}: failed ({e})")
         return False
     if result.returncode != 0 or still_there:
+        # No --scope on purpose: what survives is usually an entry in another
+        # scope, and without the flag Claude Code removes it wherever it is.
         manual = subprocess.list2cmdline([client.exe, "mcp", "remove", SERVER_NAME])
         detail = (result.stderr or result.stdout).strip()
         reason = "still registered" if result.returncode == 0 else f"failed ({detail})"
