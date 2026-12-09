@@ -80,6 +80,7 @@ New chats on ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao and Kimi now start 
 - Edit your profile whenever you like: `mneva capture` adds a record, and the Markdown files under `~/.mneva/store/` can be edited directly.
 - If you use Claude Code or Codex, `mneva learn` reads the prompts you typed there and proposes edits to your profile. Nothing changes until you accept with `mneva learn --accept 1,2` (or `all`), or drop them with `mneva learn --discard`. Once you have a profile, this runs by itself about once a day when a Claude Code or Codex session starts, and the next conversation mentions any edits waiting for you. Set `MNEVA_LEARN_AUTO=0` to turn that off.
 - `mneva upgrade` updates mneva. The store extension updates itself through the store; a copy you loaded by hand is refreshed by `mneva upgrade` and reloads itself.
+- `mneva uninstall` disconnects mneva from Claude Code, Codex, the Claude desktop app and your browser, and keeps your memories. It then lists what to remove by hand (the browser extension, the program itself). `mneva uninstall --purge` also deletes all mneva data after you type `delete` to confirm.
 
 ## What works where
 

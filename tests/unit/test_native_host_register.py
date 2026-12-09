@@ -144,3 +144,41 @@ def test_linux_registers_only_installed_browsers(
     assert Path(manifest["path"]).read_text(encoding="utf-8").startswith("#!/bin/sh\nexec ")
     assert not (tmp_path / ".config" / "microsoft-edge").exists()
     assert line.endswith("for Chrome")
+
+
+@pytest.mark.parametrize("platform", ["win32", "darwin", "linux"])
+def test_unregister_removes_every_trace_register_left(
+    tmp_mneva_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, platform: str
+) -> None:
+    registry: dict[str, str] = {}
+    monkeypatch.setattr(native_host.sys, "platform", platform)
+    monkeypatch.setattr(native_host, "_registry_get", registry.get)
+    monkeypatch.setattr(native_host, "_registry_set", registry.__setitem__)
+    monkeypatch.setattr(native_host, "_registry_delete", lambda key: registry.pop(key, None))
+    monkeypatch.setattr(native_host.Path, "home", lambda: tmp_path)
+    dirs = native_host._MACOS_PROFILE_DIRS if platform == "darwin" else native_host._LINUX_PROFILE_DIRS
+    for rel in dirs.values():
+        (tmp_path / rel).mkdir(parents=True)
+    native_host.register(LAUNCH)
+
+    line = native_host.unregister()
+
+    assert registry == {}
+    assert not (tmp_mneva_home / "native-host").exists()
+    assert not list(tmp_path.rglob(f"{native_host.HOST_NAME}.json"))
+    assert "removed for Chrome, Edge, Chromium" in line
+    assert "nothing to remove" in native_host.unregister()
+
+
+def test_unregister_dry_run_changes_nothing(
+    tmp_mneva_home: Path, fake_registry: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(native_host, "_registry_delete", lambda key: fake_registry.pop(key))
+    native_host.register(LAUNCH)
+    before = dict(fake_registry)
+
+    line = native_host.unregister(dry_run=True)
+
+    assert fake_registry == before
+    assert (tmp_mneva_home / "native-host").is_dir()
+    assert line.startswith("Browser bridge: would remove")

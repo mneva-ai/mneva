@@ -18,6 +18,7 @@ from mneva.remote import remote_command
 from mneva.setup import setup_command
 from mneva.store import Record, forget_record, make_record_id, write_record
 from mneva.synth import digest_to_bootstrap, synthesize_2stage
+from mneva.uninstall import uninstall_command
 from mneva.upgrade import upgrade_command
 from mneva.vault import mirror_if_configured
 
@@ -348,6 +349,7 @@ app.add_command(upgrade_command)
 app.add_command(learn_command)
 app.add_command(profile_command)
 app.add_command(remote_command)
+app.add_command(uninstall_command)
 
 
 def _port_in_use(port: int) -> bool:
