@@ -1,6 +1,6 @@
 # Spec: a profile that keeps itself current for web and phone users (p1-web-users)
 
-Status: direction approved by the founder 2026-10-20 after three grilling rounds (Q1 to Q22). Engineering review done the same day; all ten findings accepted and folded in below (report at the end). Release 1 next.
+Status: direction approved by the founder 2026-10-20 after three grilling rounds (Q1 to Q22). Engineering review done the same day; all ten findings accepted and folded in below (report at the end). Release 1 next. Amended 2026-12-09 (founder approved): Release 2 auto-applies well-evidenced edits with undo instead of waiting for an accept click; see "Auto-apply with undo" below.
 
 ## Problem
 
@@ -46,7 +46,15 @@ The target widens from people who work through CLI agents to ordinary workers wh
 - **What learning may believe.** Facts in the profile must come from the user's own words. AI replies are context for reading those words, never a source of facts by themselves (an earlier test proposal claimed the user could "remember all history", which came from AI phrasing). A prompt rule alone cannot enforce this: an AI reply can be phrased as "you said earlier you want answers in French". So every proposed fact carries a short verbatim quote from the user, and code checks that the quote appears in a `role: "user"` turn of the material; a fact whose quote is missing or found only in assistant text is dropped before the proposal is saved. Each run still takes the newest 120k characters, user prompts first.
 - **Engines.** In order: Claude Code login (`claude -p`), Codex login with ChatGPT Plus or higher (`codex exec --ephemeral --ignore-user-config --skip-git-repo-check --json -`, read-only sandbox), or a DeepSeek API key the user pastes once into the extension settings. With none, the extension says plainly that the profile will not update by itself. If the user has a subscription but not the CLI, the settings page shows that vendor's official install command and login hint; the install script installs neither, because login has to happen in the user's browser anyway.
 - **Trigger.** The native host calls `learn_auto.maybe_start()` when the extension connects, with the same gates as today (20 h since the last finished run, enough new material, no pending proposal, no fresh lock). The engine gate changes: today `should_start` requires `claude` on PATH, so a Codex-only or DeepSeek-only user would never learn; it now passes when any of the three engines is usable. Importing `learn_auto` costs about 0.5 s, so the host writes its reply first and only then imports it and checks the gates.
-- **Review in the extension.** A badge shows the number of pending edits. The popup lists each edit with its reason; accept all, accept some, or discard. Nothing changes until accepted. `mneva learn --accept` keeps working in the terminal.
+- **Auto-apply with undo (2026-12-09, replaces "nothing changes until accepted").** Ordinary users will not open a review list, so a profile that waits for them stops updating. After each run, an edit applies by itself only when all of these hold; otherwise it stays a proposal:
+  1. It adds a section, or updates a section mneva learned. "Learned" uses the existing record field `source: mneva learn` (set by `apply_edits` on add; no new format field), and the body must still match the hash learn stored when it last wrote that record. A section the user wrote (through `mneva profile`, `capture`, or by hand) or later edited by hand is never changed automatically, because an update replaces the whole body and would overwrite the user's own words; such edits stay proposals.
+  2. Every fact behind it has a verbatim quote found in `role: "user"` turns on at least two different days. A fact seen once is a proposal.
+  3. It passes the never-list (passwords and keys, health, money, legal matters, other people), checked again in code on the final text, not only in the prompt.
+  4. It is not a `remove`. Removing a section always waits for the user.
+- **Snapshot and undo.** Before applying, the run copies every file it will change to `~/.mneva/snapshots/<run id>/` (kept for the last 20 runs). `mneva learn --undo` restores the newest run; the popup has "Undo last update". Undo of a run the user has since edited by hand restores nothing for that file and says so.
+- **What the user sees.** The popup shows "Updated N sections on <date>" with a per-section diff and the reasons; a badge marks an unseen update. Nothing is announced inside chats. Remaining proposals are listed under it: accept all, accept some, or discard, as before. `mneva learn --accept` keeps working in the terminal.
+- **Switch.** Default `learn_mode: auto` for everyone; `review` restores accept-first (popup setting and `mneva learn --mode review`).
+- **Account settings are unchanged by this.** An auto-applied edit never writes to a site's settings field by itself; the user still clicks the site's own Save (Release 3, slice 1 behavior).
 - The DeepSeek key is the one exception to the zero-config rule, accepted because no free engine exists.
 
 ### Release 3: the phone has it too
@@ -112,6 +120,9 @@ New native host messages from release 2, same framing and `bad_request` rules as
 -> {"type": "get_proposal"}              <- edits with reasons, or none
 -> {"type": "accept", "items": "all" | [1, 3]}
 -> {"type": "discard"}
+-> {"type": "get_changes"}               <- last auto-applied run: date, per-section diff, reasons
+-> {"type": "undo"}                      <- files restored, or the ones skipped because hand-edited
+-> {"type": "set_learn_mode", "mode": "auto" | "review"}
 -> {"type": "engine_status"}             <- which engine is usable, or why none
 -> {"type": "set_deepseek_key", "key": "..."}
 -> {"type": "get_settings_text", "site": "chatgpt.com", "max_chars": 1500}
@@ -142,7 +153,10 @@ Release 2:
 12. Each engine runs isolated and login-only where applicable; with no engine, `engine_status` says why; `learn_auto` starts for a user who has only Codex or only a DeepSeek key. (pytest with subprocess faked)
 13. The host's reply to the extension does not wait for `learn_auto` to import or decide. (pytest: reply written before the learn check runs)
 14. The popup shows pending edits; accepting some applies exactly those. (pytest for the host, manual for the UI)
-15. One real user, after a week, has a proposal they accepted. (manual)
+14a. Auto-apply gates (pytest, fake provider): an edit to a `source: mneva learn` section whose facts each have user quotes on two days applies; the same edit is held as a proposal when a fact is seen on one day only, when a quote is found only in assistant text, when the target section is user-written or was hand-edited after learn wrote it, when the final text hits the never-list, and for every `remove`.
+14b. Every auto-apply writes a snapshot first; `mneva learn --undo` restores the files byte for byte; a file hand-edited since the run is left alone and reported. (pytest)
+14c. In `review` mode nothing applies without an accept. (pytest)
+15. One real user, after a week with no review action, has a profile that changed by itself, and can say what changed from the popup. (manual)
 
 Release 3:
 16. On each of the five sites, accepting edits rewrites only the marked part of the settings field and keeps the user's other text. (browser tool check per site)
@@ -153,6 +167,7 @@ Release 3:
 ## Risks
 
 - Store review for an extension that reads page content and talks to a native program may take up to about 3 weeks and ask for changes.
+- Auto-apply (2026-12-09) can put a wrong but well-quoted fact into every chat before anyone looks. Limits: only learned sections, two-day quotes, never-list re-checked in code, no removes, snapshot and undo, popup diff and badge. If the one real user in criterion 15 finds a wrong auto-applied line, raise the bar (three days) before widening anything.
 - Five sites' chat pages and settings pages change without notice. Recording and settings writes are per-site adapters with a fallback, and each release re-checks them in the browser.
 - Engine runs use the user's subscription quota or DeepSeek balance.
 - ~~The Claude desktop Store build may ignore the config file.~~ Resolved 2026-10-21: on the founder's Store install (1.1617) Claude read `%APPDATA%\Claude\claude_desktop_config.json`, started mneva and listed its tools, and kept the entry when it rewrote the file. No `.mcpb` needed.
