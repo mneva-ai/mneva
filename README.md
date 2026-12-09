@@ -47,16 +47,13 @@ Three steps, each done once.
 
 ### 1. Write your profile
 
-Setup saved a template at `~/.mneva/profile-template.md` (on Windows: `C:\Users\<you>\.mneva\profile-template.md`). Open it in any text editor and fill in who you are, what you work on and how you want answers. Then save it into mneva:
+```bash
+mneva profile
+```
 
-- **With Claude Code or Codex:** say *"Read ~/.mneva/profile-template.md and save each section to mneva with capture_memory, scope profile, lifespan permanent."*
-- **Without them:** save each section from the terminal:
+Your profile opens in a text editor (Notepad on Windows, TextEdit on macOS). Under each heading, write who you are, what you work on and how you want answers. Save the file, go back to the terminal and press Enter.
 
-  ```bash
-  mneva capture --scope profile --lifespan permanent "I write in Chinese. Keep answers short and give concrete steps."
-  ```
-
-Run `mneva brief` to see the profile your AI tools will get.
+Run `mneva profile` again whenever you want to change it: edited sections are updated and sections you empty are removed. Run `mneva brief` to see the profile your AI tools will get.
 
 ### 2. Turn on the browser extension
 
