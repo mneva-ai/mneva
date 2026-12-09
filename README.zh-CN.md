@@ -61,16 +61,13 @@ curl -LsSf https://raw.githubusercontent.com/mneva-ai/mneva/main/install/install
 
 ### 1. 写你的档案
 
-安装时已经存好一份模板，在 `~/.mneva/profile-template.md`（Windows 上是 `C:\Users\<你的用户名>\.mneva\profile-template.md`）。用任何文本编辑器打开，写上你是谁、在做什么、希望 AI 怎么回答你。然后把它存进 mneva：
+```bash
+mneva profile
+```
 
-- **用 Claude Code 或 Codex 的话**，对它说：*"读取 ~/.mneva/profile-template.md，把每一节用 capture_memory 存进 mneva，scope 用 profile，lifespan 用 permanent。"*
-- **不用它们的话**，在终端里一节一节存：
+档案会在文本编辑器里打开（Windows 上是记事本，macOS 上是"文本编辑"）。在每个标题下面写上你是谁、在做什么、希望 AI 怎么回答你。保存文件，回到终端按回车。
 
-  ```bash
-  mneva capture --scope profile --lifespan permanent "我用中文交流。回答简短一些，给具体步骤。"
-  ```
-
-运行 `mneva brief`，可以看到 AI 工具会拿到的档案内容。
+想改的时候再运行一次 `mneva profile`：改过的部分会更新，清空的部分会删掉。运行 `mneva brief`，可以看到 AI 工具会拿到的档案内容。
 
 ### 2. 打开浏览器扩展
 

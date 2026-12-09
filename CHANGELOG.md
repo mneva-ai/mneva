@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-08
+
 ### Added
 - `mneva profile` opens your profile in a text editor (Notepad on Windows,
   TextEdit on macOS, `$VISUAL`/`$EDITOR` when set) and, after you save and
@@ -43,6 +45,8 @@
   loading it by hand as a fallback, and the roadmap item is checked off.
 - `mneva setup`'s next steps link to the two store listings; loading the
   extension by hand stays as the fallback.
+- Step 1 of both READMEs ("Write your profile") is now `mneva profile`
+  instead of saving each section with `mneva capture` flags.
 
 ### Fixed
 - Search finds Chinese, Japanese and Korean memories by any part of a sentence.
