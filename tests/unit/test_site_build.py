@@ -74,7 +74,20 @@ def test_pages_send_people_to_the_store_listings(built: Path) -> None:
         html = (built / page).read_text(encoding="utf-8")
         assert f'href="{CHROME_STORE_URL}"' in html, page
         assert f'href="{EDGE_STORE_URL}"' in html, page
-        assert "Load unpacked" not in html and "加载解压缩" not in html, page
+    assert "Load unpacked" not in (built / "en/index.html").read_text(encoding="utf-8")
+
+
+def test_zh_page_has_a_fallback_when_the_chrome_store_is_unreachable(built: Path) -> None:
+    # The Chrome Web Store is usually blocked in mainland China. The zh page
+    # points there from step 2 and gives Edge plus loading the copy that
+    # `mneva setup` puts in ~/.mneva/extension, whose ID the native host allows.
+    html = (built / "zh/index.html").read_text(encoding="utf-8")
+    assert 'href="#no-chrome-store"' in html
+    assert 'id="no-chrome-store"' in html
+    assert "chrome://extensions" in html
+    assert r"%USERPROFILE%\.mneva\extension" in html  # Windows, pasteable
+    assert "~/.mneva/extension" in html  # macOS and Linux
+    assert "移除" in html  # drop the hand-loaded copy after a store install
 
 
 def test_pages_load_nothing_from_other_hosts(built: Path) -> None:
