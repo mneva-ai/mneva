@@ -83,7 +83,7 @@ mneva profile
 
 1. Chrome 里打开 `chrome://extensions`，Edge 里打开 `edge://extensions`。
 2. 打开 **开发者模式**。
-3. 点 **加载已解压的扩展程序**，选文件夹 `~/.mneva/extension`（Windows 上是 `C:\Users\<你的用户名>\.mneva\extension`）。
+3. 点 **加载未打包的扩展程序**（Edge 里叫 **加载解压缩的扩展**），选文件夹 `~/.mneva/extension`（Windows 上是 `C:\Users\<你的用户名>\.mneva\extension`）。
 
 </details>
 
