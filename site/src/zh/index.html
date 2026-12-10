@@ -107,7 +107,7 @@
       <p class="sub">装一次，之后什么都不用记。</p>
       <ol class="steps">
         <li class="step"><span class="n">1</span><h3>安装</h3><p>在 PowerShell 或终端里运行上面那一行。它装在你的用户目录里，不需要管理员权限。</p></li>
-        <li class="step"><span class="n">2</span><h3>添加扩展</h3><p>从 <a href="https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd">Edge 加载项商店</a>或 <a href="https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe">Chrome 应用商店</a>安装 mneva 扩展。只需要做一次。</p></li>
+        <li class="step"><span class="n">2</span><h3>添加扩展</h3><p>从 <a href="https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd">Edge 加载项商店</a>或 <a href="https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe">Chrome 应用商店</a>安装 mneva 扩展。只需要做一次。Chrome 应用商店打不开？看<a href="#no-chrome-store">这里</a>。</p></li>
         <li class="step"><span class="n">3</span><h3>写下你的资料</h3><p>运行 <code>mneva profile</code>，会打开一个模板。写下你想让每个 AI 知道的事，保存。</p></li>
       </ol>
     </section>
@@ -171,6 +171,13 @@ lifespan: permanent
           <p>在中国大陆请用国内镜像。Windows：<code>$env:MNEVA_MIRROR='cn'; irm https://mneva.org/install.ps1 | iex</code></p>
           <p>macOS 和 Linux：<code>curl -LsSf https://mneva.org/install.sh | MNEVA_MIRROR=cn sh</code></p>
           <p>如果 mneva.org 本身打不开，同一个脚本在 GitHub 上也有：<code>irm https://raw.githubusercontent.com/mneva-ai/mneva/main/install/install.ps1 | iex</code></p>
+        </div>
+        <div class="alert a-info" id="no-chrome-store"><b>Chrome 应用商店打不开。</b>
+          <p>在中国大陆，Chrome 应用商店通常打不开。最省事的是改用 Edge：Windows 自带，<a href="https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd">Edge 加载项商店</a>在国内能打开。</p>
+          <p>想继续用 Chrome，可以手动加载第 1 步已经放在你电脑上的那份扩展：</p>
+          <p>1. 在 Chrome 地址栏输入 <code>chrome://extensions</code>，打开右上角的“开发者模式”。</p>
+          <p>2. 点左上角的“加载已解压的扩展程序”（有的版本叫“加载未打包的扩展程序”），选择 mneva 的扩展文件夹。Windows：在弹出窗口的地址栏粘贴 <code>%USERPROFILE%\.mneva\extension</code>，回车。macOS：按 Cmd+Shift+G，输入 <code>~/.mneva/extension</code>。Linux：同一个路径 <code>~/.mneva/extension</code>，按 Ctrl+H 可以显示隐藏的文件夹。</p>
+          <p>这份扩展会跟着 <code>mneva upgrade</code> 自己更新。以后如果改从商店安装，回到 <code>chrome://extensions</code> 把手动加载的那一份移除，不然资料会被放进对话两次。</p>
         </div>
         <div class="alert a-warn"><b>扩展显示连不上 mneva。</b>
           <p>新开一个终端，运行 <code>mneva setup</code>，然后关掉浏览器再打开。</p>
