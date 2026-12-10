@@ -6,11 +6,12 @@ from pathlib import Path
 import pytest
 from click.testing import CliRunner
 
-from mneva import profile
+from mneva import profile, setup
 from mneva.cli import app
-from mneva.setup import PROFILE_TEMPLATE, PROFILE_TEMPLATE_NAME
+from mneva.setup import PROFILE_TEMPLATE, PROFILE_TEMPLATE_NAME, PROFILE_TEMPLATE_ZH
 from mneva.store import Record, iter_records, write_record
 
+ZH_WHO_HINT = "职业、所在行业、希望 AI 用什么语言回答。"
 WHO_HINT = "Role, field, the languages you want answers in."
 HOW_HINT = "Tone, how much to explain, what it should never do."
 
@@ -167,6 +168,32 @@ def test_notepad_file_with_bom_crlf_and_chinese_imports_cleanly(
     assert result.exit_code == 0, result.output
     (record,) = _profile_records(tmp_mneva_home)
     assert record.body == "## Who I am\n我在上海教数学。\n回答用中文。"
+
+
+def test_chinese_system_gets_the_chinese_template_and_its_hints_count_as_empty(
+    tmp_mneva_home: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(setup, "_system_language", lambda: "zh_CN")
+    seen: list[str] = []
+    monkeypatch.setattr(profile, "_edit", lambda path: seen.append(path.read_text("utf-8")))
+
+    result = CliRunner().invoke(app, ["profile"])
+
+    assert result.exit_code == 0, result.output
+    assert seen == [PROFILE_TEMPLATE_ZH]
+    assert "Nothing to import" in result.output
+
+
+def test_chinese_template_imports_only_what_the_user_wrote(
+    tmp_mneva_home: Path, editor: Callable[[str], None]
+) -> None:
+    editor(PROFILE_TEMPLATE_ZH.replace(ZH_WHO_HINT, "我在上海教数学。"))
+
+    result = CliRunner().invoke(app, ["profile"])
+
+    assert result.exit_code == 0, result.output
+    (record,) = _profile_records(tmp_mneva_home)
+    assert record.body == "## 我是谁\n我在上海教数学。"
 
 
 def test_without_an_editor_variable_it_opens_the_file_and_waits_for_enter(

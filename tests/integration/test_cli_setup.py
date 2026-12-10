@@ -184,6 +184,18 @@ def test_setup_writes_profile_template(tmp_mneva_home: Path, agents: FakeAgents)
     assert str(template) in result.output
 
 
+def test_setup_writes_the_chinese_template_on_a_chinese_system(
+    tmp_mneva_home: Path, agents: FakeAgents, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(setup, "_system_language", lambda: "zh_CN")
+
+    result = CliRunner().invoke(app, ["setup"])
+
+    assert result.exit_code == 0, result.output
+    text = (tmp_mneva_home / setup.PROFILE_TEMPLATE_NAME).read_text(encoding="utf-8")
+    assert text == setup.PROFILE_TEMPLATE_ZH
+
+
 def test_one_failing_agent_does_not_stop_the_other(
     tmp_mneva_home: Path, agents: FakeAgents
 ) -> None:

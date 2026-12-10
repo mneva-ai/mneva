@@ -51,7 +51,7 @@ Three steps, each done once.
 mneva profile
 ```
 
-Your profile opens in a text editor (Notepad on Windows, TextEdit on macOS). Under each heading, write who you are, what you work on and how you want answers. Save the file, go back to the terminal and press Enter.
+Your profile opens in a text editor (Notepad on Windows, TextEdit on macOS). Under each heading, write who you are, what you work on and how you want answers. Save the file, go back to the terminal and press Enter. If your system's display language is Chinese, the template is in Chinese.
 
 Run `mneva profile` again whenever you want to change it: edited sections are updated and sections you empty are removed. Run `mneva brief` to see the profile your AI tools will get.
 

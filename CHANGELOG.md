@@ -13,6 +13,15 @@
   after you type `delete`; `--dry-run` shows what would happen. It does not
   remove the program or touch PATH (uv's folder holds other tools too); the
   closing notes give the command for your install method.
+- The profile template comes in Chinese when the system's display language
+  is Chinese (the Windows display language; `LANGUAGE`, `LC_ALL`,
+  `LC_MESSAGES` or `LANG` elsewhere): same six sections, same order.
+  `mneva setup` and `mneva profile` write it only when no template exists,
+  so an existing one is never replaced. To switch an unfilled template,
+  delete it; in a filled one, rename the headings instead, because sections
+  missing from the saved file are removed from the profile.
+  `mneva profile` treats the hint lines of both templates as empty sections.
+  Traditional Chinese systems get the same (Simplified) template.
 
 ## [0.9.0] - 2026-12-08
 
