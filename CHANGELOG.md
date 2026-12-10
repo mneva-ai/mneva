@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-10
+
 ### Added
 - `mneva uninstall` undoes `mneva setup`: it removes mneva from Claude Code
   (user scope) and Codex, deletes the `mneva` entry from the Claude desktop
