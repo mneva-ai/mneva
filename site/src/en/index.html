@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mneva: open a new chat, it already knows you</title>
+<meta name="description" content="mneva keeps who you are in Markdown files on your own computer and puts them into every new chat on ChatGPT, Claude, Gemini, Grok, DeepSeek, Kimi and Doubao. Open source, no account.">
+<link rel="canonical" href="https://mneva.org/en/">
+<link rel="alternate" hreflang="en" href="https://mneva.org/en/">
+<link rel="alternate" hreflang="zh-CN" href="https://mneva.org/zh/">
+<link rel="alternate" hreflang="x-default" href="https://mneva.org/">
+<meta property="og:title" content="mneva: open a new chat, it already knows you">
+<meta property="og:description" content="Your profile as Markdown files on your own computer, in every new AI chat. Open source, no account.">
+<meta property="og:url" content="https://mneva.org/en/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://mneva.org/og-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F3F4F1">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/mneva-text-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+<script>document.documentElement.classList.add("js")</script>
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/en/">mneva</a>
+    <nav class="langs" aria-label="Language">
+      <a class="chip" href="/en/" aria-current="page">EN</a>
+      <a class="chip" href="/zh/" lang="zh-CN" hreflang="zh-CN">中文</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div>
+        <h1>Open a new chat. <span class="known">It already knows you.</span></h1>
+        <p class="lede">mneva keeps who you are in <strong>Markdown files on your own computer</strong> and puts them into every new AI chat. No account, no mneva server.</p>
+
+        <div class="install" role="group" aria-label="Install mneva">
+          <div class="tabs" role="tablist" aria-label="Your computer">
+            <button class="tab" role="tab" id="tab-win" aria-controls="os-win" aria-selected="true" data-os="win">Windows</button>
+            <button class="tab" role="tab" id="tab-mac" aria-controls="os-mac" aria-selected="false" data-os="mac" tabindex="-1">macOS</button>
+            <button class="tab" role="tab" id="tab-linux" aria-controls="os-linux" aria-selected="false" data-os="linux" tabindex="-1">Linux</button>
+          </div>
+          <div class="os" id="os-win" role="tabpanel" aria-labelledby="tab-win">
+            <p class="os-name">Windows</p>
+            <div class="cmd"><code>irm https://mneva.org/install.ps1 | iex</code><button class="btn btn-primary copy" type="button">Copy</button></div>
+            <p class="how">Open PowerShell (press the Windows key, type <b>PowerShell</b>, press Enter), paste the line and press Enter.</p>
+          </div>
+          <div class="os" id="os-mac" role="tabpanel" aria-labelledby="tab-mac">
+            <p class="os-name">macOS</p>
+            <div class="cmd"><code>curl -LsSf https://mneva.org/install.sh | sh</code><button class="btn btn-primary copy" type="button">Copy</button></div>
+            <p class="how">Open Terminal (press Command and Space, type <b>Terminal</b>, press Return), paste the line and press Return.</p>
+          </div>
+          <div class="os" id="os-linux" role="tabpanel" aria-labelledby="tab-linux">
+            <p class="os-name">Linux</p>
+            <div class="cmd"><code>curl -LsSf https://mneva.org/install.sh | sh</code><button class="btn btn-primary copy" type="button">Copy</button></div>
+            <p class="how">Open a terminal, paste the line and press Enter.</p>
+          </div>
+          <p class="status" aria-live="polite" data-copied="Copied" data-fallback="Press Ctrl+C to copy"></p>
+          <p class="after">It takes about a minute. Then <a href="#steps">add the extension</a>.</p>
+        </div>
+
+        <div class="phone">
+          <p>mneva runs on your computer: Windows, macOS or Linux. Open <b>mneva.org</b> there to install it.</p>
+          <button class="btn btn-primary copy" type="button" data-copy="https://mneva.org/en/">Copy the link</button>
+          <p class="status" aria-live="polite" data-copied="Link copied" data-fallback="mneva.org/en"></p>
+        </div>
+      </div>
+
+      <div>
+        <div class="chat" role="group" aria-label="Demo: a new chat that already knows you">
+          <div class="chat-bar"><span class="site">chatgpt.com</span><span>New chat</span><span class="badge">mneva ✓</span></div>
+          <div class="chat-body">
+            <p class="empty-note">What can I help with?</p>
+            <div class="composer">
+              <pre id="profile" data-template="About me (from mneva)&#10;- I'm {name}, {job}.&#10;- Answers: {like}.&#10;- Remember this for the whole chat.">About me (from mneva)
+- I'm Lin, product manager at a travel startup.
+- Answers: short, with a table when comparing.
+- Remember this for the whole chat.</pre>
+              <div class="composer-foot"><span>From your profile file. Edit it before you send.</span><span class="send" aria-hidden="true">↑</span></div>
+            </div>
+          </div>
+          <form class="you" id="you" autocomplete="off">
+            <label>Your name<input name="name" placeholder="Lin"></label>
+            <label>What you do<input name="job" placeholder="product manager at a travel startup"></label>
+            <label class="full">How you like answers<input name="like" placeholder="short, with a table when comparing"></label>
+          </form>
+        </div>
+        <p class="demo-note">A demo that runs only in this page. The real extension reads your own profile file.</p>
+      </div>
+    </section>
+
+    <section class="band" aria-label="Where it works">
+      <p class="works">Works in new chats on <span>ChatGPT, Claude, Gemini, Grok, DeepSeek, Kimi and Doubao</span>, and in Claude Code and Codex.</p>
+      <p class="works-more">On any other site, press Alt+Shift+M to put your profile into the box. The extension's menu turns it off for any site.</p>
+    </section>
+
+    <section class="band" id="steps">
+      <h2>Three steps, about five minutes</h2>
+      <p class="sub">Install once. After that there is nothing to remember.</p>
+      <ol class="steps">
+        <li class="step"><span class="n">1</span><h3>Install</h3><p>Run the line above in PowerShell or Terminal. It installs into your user folder, so you do not need admin rights.</p></li>
+        <li class="step"><span class="n">2</span><h3>Add the extension</h3><p>Install mneva from the <a href="https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe">Chrome Web Store</a> or <a href="https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd">Edge Add-ons</a>. You do this once.</p></li>
+        <li class="step"><span class="n">3</span><h3>Write your profile</h3><p>Run <code>mneva profile</code>. A template opens; write what you want every AI to know and save it.</p></li>
+      </ol>
+    </section>
+
+    <section class="band" id="check">
+      <h2>Did it work?</h2>
+      <p class="sub">Three things to look for. The first new chat can take a few seconds while mneva starts.</p>
+      <ul class="checks">
+        <li><b>The terminal</b>The last line says: mneva is installed. Open a new terminal to use the mneva command.</li>
+        <li><b>The extension</b>Click the mneva icon in the browser toolbar. It says Connected to mneva.</li>
+        <li><b>A new chat</b>Your profile is already in the message box. Change it or delete it before you send.</li>
+      </ul>
+    </section>
+
+    <section class="band files" id="files">
+      <div>
+        <h2>Your memory is a file you own</h2>
+        <ul class="facts">
+          <li><span>Plain Markdown in the <code>.mneva</code> folder in your home folder. Open it in any editor or in Obsidian.</span></li>
+          <li><span>No account and no mneva server. Your profile leaves your computer only inside the chats you send.</span></li>
+          <li><span>Open source under AGPL-3.0. Read every line <a href="https://github.com/mneva-ai/mneva">on GitHub</a>.</span></li>
+          <li><span>Remove it with <code>mneva uninstall</code>. Your files stay unless you ask for them to go.</span></li>
+        </ul>
+        <div class="scripts">
+          <p>Read the install scripts before you run them. They are the same files as in the repository.</p>
+          <p><a href="/install.ps1">install.ps1</a> <span class="sha">sha256 {{sha256:install.ps1}}</span></p>
+          <p><a href="/install.sh">install.sh</a> <span class="sha">sha256 {{sha256:install.sh}}</span></p>
+        </div>
+      </div>
+      <div class="file">
+        <div class="file-head">~/.mneva/store/profile-about-me.md</div>
+        <pre id="file" data-about="# About me" data-me="I'm {name}, {job}." data-answers="# How I like answers" data-like="{like}."><span class="h">---
+scope: profile
+lifespan: permanent
+---</span>
+<span class="h"># About me</span>
+I'm Lin, product manager at a travel startup.
+
+<span class="h"># How I like answers</span>
+Short, with a table when comparing.</pre>
+      </div>
+    </section>
+
+    <section class="band" id="faq">
+      <h2>Questions</h2>
+      <div class="faq">
+        <div><h3>Does it work on my phone?</h3><p>Not yet. mneva runs on Windows, macOS and Linux computers. Phone apps come in a later release.</p></div>
+        <div><h3>Which browsers?</h3><p>Microsoft Edge and Google Chrome. Firefox and Safari are not supported yet.</p></div>
+        <div><h3>Does the AI company see my profile?</h3><p>Yes, when you send a chat that contains it, the same as anything you type. mneva has no server, so mneva itself sees nothing.</p></div>
+        <div><h3>What does it cost?</h3><p>Nothing. It is open-source software that runs on your own computer.</p></div>
+        <div><h3>My work computer blocks it.</h3><p>Some companies block scripts, or extensions that do not come from a store. Ask your IT team, or use a personal computer.</p></div>
+        <div><h3>How do I remove it?</h3><p>Run <code>mneva uninstall</code>, then remove the extension on <code>edge://extensions</code> or <code>chrome://extensions</code>.</p></div>
+      </div>
+    </section>
+
+    <section class="band" id="help">
+      <h2>Didn't work?</h2>
+      <p class="sub">The usual causes, and what to run instead.</p>
+      <div class="alerts">
+        <div class="alert a-err"><b>The download failed or is very slow.</b>
+          <p>In mainland China, use the mirrors. Windows: <code>$env:MNEVA_MIRROR='cn'; irm https://mneva.org/install.ps1 | iex</code></p>
+          <p>macOS and Linux: <code>curl -LsSf https://mneva.org/install.sh | MNEVA_MIRROR=cn sh</code></p>
+          <p>If mneva.org itself cannot be reached, the same script is on GitHub: <code>irm https://raw.githubusercontent.com/mneva-ai/mneva/main/install/install.ps1 | iex</code></p>
+        </div>
+        <div class="alert a-warn"><b>The extension says mneva is not reachable.</b>
+          <p>Open a new terminal, run <code>mneva setup</code>, then close and reopen the browser.</p>
+        </div>
+        <div class="alert a-info"><b>A new chat stays empty.</b>
+          <p>Open the extension's menu and check that the site is switched on, or press Alt+Shift+M. Still nothing? Run <code>mneva diagnose</code> and <a href="https://github.com/mneva-ai/mneva/issues">open an issue</a> with its output and a screenshot of the menu.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>mneva · AGPL-3.0 · no account, no mneva server</span>
+    <a href="https://github.com/mneva-ai/mneva">Source on GitHub</a>
+    <a href="https://github.com/mneva-ai/mneva/blob/main/docs/privacy.md">Privacy</a>
+    <a href="https://github.com/mneva-ai/mneva/issues">Feedback</a>
+    <a href="/zh/" lang="zh-CN" hreflang="zh-CN">中文</a>
+  </footer>
+</div>
+</body>
+</html>
