@@ -14,6 +14,15 @@ def _no_auto_learn(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MNEVA_LEARN_AUTO", "0")
 
 
+@pytest.fixture(autouse=True)
+def _english_system(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The profile template follows the system language; pin it so a run on a
+    # Chinese PC sees the same template as CI. Tests that need Chinese override it.
+    from mneva import setup
+
+    monkeypatch.setattr(setup, "_system_language", lambda: "en_US")
+
+
 @pytest.fixture
 def tmp_mneva_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """Isolated $MNEVA_HOME pointing at a tmp dir (`<tmp>/.mneva`)."""

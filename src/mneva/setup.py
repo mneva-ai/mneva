@@ -13,6 +13,9 @@ and an existing template is never overwritten.
 """
 from __future__ import annotations
 
+import ctypes
+import locale
+import os
 import shutil
 import subprocess
 import sys
@@ -50,6 +53,51 @@ Look, pacing, references, brand rules.
 ## Current priorities
 What matters this month.
 """
+
+# Same six sections, same order, so profiles in either language line up.
+PROFILE_TEMPLATE_ZH = """\
+## 我是谁
+职业、所在行业、希望 AI 用什么语言回答。
+
+## 我在忙什么
+手头的项目，每个一行。
+
+## 我用的工具
+用哪些 AI 工具，各自用来做什么。
+
+## 希望 AI 怎么配合我
+语气、解释到什么程度、哪些事绝对不要做。
+
+## 视频和图片工具的风格
+画面风格、节奏、参考、品牌要求。
+
+## 这个月的重点
+现在最要紧的事。
+"""  # noqa: RUF001 (Chinese full-width commas are intended)
+
+# POSIX order of precedence for the language of messages.
+_LOCALE_VARS = ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG")
+
+
+def _system_language() -> str:
+    """The user's display language as a locale name such as "zh_CN", or ""."""
+    if sys.platform == "win32":
+        # The display language, not the region or the console code page: a
+        # Chinese Windows with an English region still wants Chinese.
+        try:
+            lang_id = ctypes.windll.kernel32.GetUserDefaultUILanguage()
+        except (AttributeError, OSError):
+            return ""
+        return locale.windows_locale.get(lang_id, "")
+    return next((v for name in _LOCALE_VARS if (v := os.environ.get(name, ""))), "")
+
+
+def profile_template() -> str:
+    """The profile template in the system's language: Chinese or English."""
+    # Any Chinese locale (zh_CN, zh_TW, zh-Hans...) gets the one Chinese template.
+    if _system_language().lower().startswith("zh"):
+        return PROFILE_TEMPLATE_ZH
+    return PROFILE_TEMPLATE
 
 
 @dataclass(frozen=True)
@@ -150,7 +198,7 @@ def _write_template(*, dry_run: bool) -> Path:
         click.echo(f"Profile template: would write {template}")
     else:
         ensure_home()
-        template.write_text(PROFILE_TEMPLATE, encoding="utf-8")
+        template.write_text(profile_template(), encoding="utf-8")
         click.echo(f"Profile template: wrote {template}")
     return template
 

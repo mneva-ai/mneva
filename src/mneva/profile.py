@@ -24,7 +24,12 @@ import click
 from mneva.brief import PROFILE_SCOPE
 from mneva.indexer import Indexer
 from mneva.paths import ensure_home
-from mneva.setup import PROFILE_TEMPLATE, PROFILE_TEMPLATE_NAME
+from mneva.setup import (
+    PROFILE_TEMPLATE,
+    PROFILE_TEMPLATE_NAME,
+    PROFILE_TEMPLATE_ZH,
+    profile_template,
+)
 from mneva.store import Record, forget_record, iter_records, make_record_id, write_record
 from mneva.vault import mirror_if_configured
 
@@ -65,8 +70,13 @@ def parse_sections(text: str) -> tuple[list[Section], str]:
     return parsed, "\n".join(preamble).strip()
 
 
-# The template's hint under each heading, so an untouched section reads as empty.
-_HINTS = {s.heading: s.text for s in parse_sections(PROFILE_TEMPLATE)[0]}
+# Each template's hint under each heading, so an untouched section reads as
+# empty whichever language the file was written in.
+_HINTS = {
+    s.heading: s.text
+    for template in (PROFILE_TEMPLATE, PROFILE_TEMPLATE_ZH)
+    for s in parse_sections(template)[0]
+}
 
 
 def filled_sections(text: str) -> list[Section]:
@@ -165,7 +175,7 @@ def profile_command() -> None:
     home = ensure_home()
     path = home / PROFILE_TEMPLATE_NAME
     if not path.exists():
-        path.write_text(PROFILE_TEMPLATE, encoding="utf-8")
+        path.write_text(profile_template(), encoding="utf-8")
     _edit(path)
     # utf-8-sig: Notepad may save with a byte order mark.
     text = path.read_text(encoding="utf-8-sig")

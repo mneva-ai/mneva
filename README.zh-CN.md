@@ -65,7 +65,7 @@ curl -LsSf https://raw.githubusercontent.com/mneva-ai/mneva/main/install/install
 mneva profile
 ```
 
-档案会在文本编辑器里打开（Windows 上是记事本，macOS 上是"文本编辑"）。在每个标题下面写上你是谁、在做什么、希望 AI 怎么回答你。保存文件，回到终端按回车。
+档案会在文本编辑器里打开（Windows 上是记事本，macOS 上是"文本编辑"）。在每个标题下面写上你是谁、在做什么、希望 AI 怎么回答你。保存文件，回到终端按回车。系统显示语言是中文时，模板也是中文的。以前装过、拿到的是英文模板：还没填过的话，删掉 `~/.mneva/profile-template.md` 再运行 `mneva profile`，就会换成中文模板；已经填过的话，别删文件，在里面直接把英文标题改成中文再保存，写过的内容都会保留。
 
 想改的时候再运行一次 `mneva profile`：改过的部分会更新，清空的部分会删掉。运行 `mneva brief`，可以看到 AI 工具会拿到的档案内容。
 
