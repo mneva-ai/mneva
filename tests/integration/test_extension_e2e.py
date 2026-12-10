@@ -166,9 +166,16 @@ document.getElementById("box").addEventListener("beforeinput", (e) => {
   if (e.inputType === "insertLineBreak" && !e.isTrusted) document.execCommand("insertLineBreak");
 });
 </script></body></html>"""
+# Doubao's composer as seen on 2026-12-10 (logged in): a tiptap editor inside
+# data-testid="chat_input_input". The larger decoy field stands in for any
+# other text box the page may add, which the old largest-field guess would pick.
+DOUBAO_PAGE = """<!doctype html><html><body>
+<textarea style="width:900px;height:400px"></textarea>
+<div data-testid="chat_input_input"><div class="tiptap ProseMirror" id="box"
+ contenteditable="true" style="width:600px;height:80px"></div></div></body></html>"""
 MAINLAND_SITES = [
     ("https://chat.deepseek.com/", "https://chat.deepseek.com/a/chat/s/1234", TEXTAREA_PAGE),
-    ("https://www.doubao.com/chat/", "https://www.doubao.com/chat/1234", TEXTAREA_PAGE),
+    ("https://www.doubao.com/chat/", "https://www.doubao.com/chat/1234", DOUBAO_PAGE),
     ("https://www.kimi.com/", "https://www.kimi.com/chat/1234", KIMI_PAGE),
     ("https://www.kimi.ai/", "https://www.kimi.ai/chat/1234", KIMI_PAGE),
 ]

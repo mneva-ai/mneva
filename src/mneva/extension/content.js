@@ -1,7 +1,7 @@
 // Puts the mneva profile into the empty composer of a new conversation.
-// Selectors verified on 2026-10-16 (Grok on 2026-10-17, Kimi logged out on 2026-11-29).
-// DeepSeek and Doubao are unverified (sign-in wall and region ban from the
-// development network) and fall back to the largest visible text field.
+// Selectors verified on 2026-10-16 (Grok on 2026-10-17, Kimi logged out on 2026-11-29,
+// Doubao logged in on 2026-12-10). DeepSeek is unverified (sign-in wall) and
+// falls back to the largest visible text field.
 (() => {
   const SITES = {
     "chatgpt.com": {
@@ -30,7 +30,9 @@
       isNewChat: (url) => url.pathname === "/",
     },
     "www.doubao.com": {
-      composer: null,
+      // A tiptap editor. Logged out, outside mainland China, the page is a
+      // region-ban notice with no composer.
+      composer: '[data-testid="chat_input_input"] [contenteditable="true"]',
       isNewChat: (url) => /^\/chat\/?$/.test(url.pathname),
     },
   };

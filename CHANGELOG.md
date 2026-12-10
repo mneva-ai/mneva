@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Changed
+- Browser extension: Doubao's chat box is now found by its own selector,
+  checked on the real site on 2026-12-10, instead of guessing the largest
+  text field on the page. The profile goes in once on a new chat (also when
+  started from the in-app "新对话" button) and never into an existing chat.
+  Extension 0.5.1.
+
 ## [0.10.0] - 2026-12-10
 
 ### Added
