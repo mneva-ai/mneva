@@ -66,6 +66,17 @@ def test_pages_quote_the_scripts_real_last_line(built: Path) -> None:
         assert line in (built / page).read_text(encoding="utf-8"), page
 
 
+def test_pages_send_people_to_the_store_listings(built: Path) -> None:
+    # The same listings `mneva setup` prints; developer mode is not a step.
+    from mneva.setup import CHROME_STORE_URL, EDGE_STORE_URL
+
+    for page in PAGES:
+        html = (built / page).read_text(encoding="utf-8")
+        assert f'href="{CHROME_STORE_URL}"' in html, page
+        assert f'href="{EDGE_STORE_URL}"' in html, page
+        assert "Load unpacked" not in html and "加载解压缩" not in html, page
+
+
 def test_pages_load_nothing_from_other_hosts(built: Path) -> None:
     for path in built.rglob("*"):
         if path.suffix not in {".html", ".css"}:

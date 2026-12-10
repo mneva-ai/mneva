@@ -45,6 +45,6 @@ The page describes mneva 0.8.1, the release after PR B. 0.8.0 (2026-12-01) carri
 | "Did it work?" quotes the popup's `Connected to mneva` | PR A may translate the popup (zh_CN); update the zh page to match |
 | `install.ps1` and `install.sh` arrive as `text/plain` | Post-deploy check in PR B (`curl -I`): Cloudflare's docs say `_headers` overrides default headers but do not name Content-Type |
 
-When the Edge listing is live, replace step 2 (load unpacked) on both pages with the store link, and keep the unpacked steps for Chrome until the Chrome listing is live. The WeCom group code goes into the feedback links when the founder has it.
+Status on 2026-12-10: `mneva profile` shipped in 0.9.0. `mneva uninstall` is merged (#54) but not released yet, so the production deploy waits for the next release. Both store listings are live, so step 2 links to them (pinned by `test_pages_send_people_to_the_store_listings`; the zh page lists Edge first because the Chrome Web Store is usually unreachable from mainland China). The WeCom group code goes into the feedback links when the founder has it.
 
 Not built yet, though the spec asks for them: real screenshots for "Did it work?" and for opening PowerShell or Terminal (need the store build and 0.8.1 to capture), the WeCom group code, and a privacy page on mneva.org itself (the Privacy link goes to GitHub, which is slow or blocked in mainland China). The link-preview images `og-en.png` and `og-zh.png` are screenshots of the first screen; the Product Hunt gallery images come later.
