@@ -34,7 +34,7 @@ class FakeProvider:
         if learn_mod.PROFILE_MARKER in prompt:
             edit = {"op": "update", "id": "aaaa000000000001", "body": "## 我在做的事\n\n- 新项目", "reason": "新项目"}
             return json.dumps({"edits": [edit]}, ensure_ascii=False)
-        return json.dumps({"facts": ["2026-05-03: 开始了新项目"]}, ensure_ascii=False)
+        return json.dumps({"facts": [{"fact": "开始了新项目", "quotes": ["帮我继续做新项目"], "same_as": None}]}, ensure_ascii=False)
 
 
 @pytest.fixture
@@ -70,9 +70,12 @@ def test_due_only_when_every_gate_passes(home: Path, monkeypatch: pytest.MonkeyP
     assert not learn_auto.should_start(home, NOW)
     monkeypatch.setattr(learn_auto.shutil, "which", lambda name: "/bin/claude")
 
+    # In review mode a pending proposal waits for the user (auto mode: test_learn_auto_apply.py).
+    learn_mod.set_learn_mode(home, "review")
     (home / learn_mod.PROPOSAL_FILE).write_text("{}", encoding="utf-8")
     assert not learn_auto.should_start(home, NOW)
     (home / learn_mod.PROPOSAL_FILE).unlink()
+    learn_mod.set_learn_mode(home, "auto")
 
     learn_auto.record_finish(home, NOW - timedelta(hours=2), "no proposal")
     assert not learn_auto.should_start(home, NOW)
@@ -149,7 +152,7 @@ def test_run_keeps_only_the_newest_prompts(home: Path, tmp_path: Path, monkeypat
     fake = FakeProvider()
     sent: list[str] = []
     monkeypatch.setattr(learn_mod, "make_providers", lambda backend, **kw: (fake, fake))
-    monkeypatch.setattr(learn_mod, "extract_facts", lambda provider, prompts, **kw: sent.extend(p.text for p in prompts) or ["2026-05-03: x"])
+    monkeypatch.setattr(learn_mod, "extract_facts", lambda provider, prompts, **kw: sent.extend(p.text for p in prompts) or [])
     monkeypatch.setattr(learn_auto, "MAX_CHARS", 20 * len("第 10 个提问, 帮我继续做新项目"))
     learn_auto.run(home)
     assert len(sent) == 20 and "第 0 个提问" in sent[-1]  # newest last

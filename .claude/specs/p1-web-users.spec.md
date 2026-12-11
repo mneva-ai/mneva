@@ -54,6 +54,13 @@ The target widens from people who work through CLI agents to ordinary workers wh
 - **Snapshot and undo.** Before applying, the run copies every file it will change to `~/.mneva/snapshots/<run id>/` (kept for the last 20 runs). `mneva learn --undo` restores the newest run; the popup has "Undo last update". Undo of a run the user has since edited by hand restores nothing for that file and says so.
 - **What the user sees.** The popup shows "Updated N sections on <date>" with a per-section diff and the reasons; a badge marks an unseen update. Nothing is announced inside chats. Remaining proposals are listed under it: accept all, accept some, or discard, as before. `mneva learn --accept` keeps working in the terminal.
 - **Switch.** Default `learn_mode: auto` for everyone; `review` restores accept-first (popup setting and `mneva learn --mode review`).
+- **Built for the CLI path first (2026-12-10, founder approved the plan).** Core and `mneva learn --undo` / `--mode` ship before the popup; the popup (host messages, diff, badge, undo button) is a second PR that needs an extension release. Decisions made while building:
+  - *Evidence ledger.* One daily run reads about one day of prompts, so a fact can only reach two days across runs. Verified quotes and the local day they were typed are kept 30 days in `~/.mneva/learn-evidence.json` (bookkeeping, not memory). The extract step sees the known facts and links a repeat with `same_as`, so the second day joins the first. Quotes under 5 characters count for nothing.
+  - *Proposals no longer block the daily run in auto mode.* With them blocking, a held one-day fact would stop every later run, the same stall this amendment removes. The newest run replaces the proposal (its facts live on in the ledger). Review mode keeps the old gate.
+  - *The stored hash* lives in `~/.mneva/learn-written.json` keyed by record id, hashed from the body read back after the write. Learned records from before this change have no hash and stay proposals until a learn write gives them one.
+  - *Undo is remembered.* The sections and facts of an undone run never apply by themselves again; such edits stay proposals.
+  - *Never-list in code* is wide keyword and key-pattern matching in English and Chinese. It cannot reliably catch "other people"; the prompt and the quote check carry that.
+  - *No chat notice for auto-applied edits.* `replay_context` still mentions edits held for review.
 - **Account settings are unchanged by this.** An auto-applied edit never writes to a site's settings field by itself; the user still clicks the site's own Save (Release 3, slice 1 behavior).
 - The DeepSeek key is the one exception to the zero-config rule, accepted because no free engine exists.
 

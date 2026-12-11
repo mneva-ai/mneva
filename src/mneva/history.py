@@ -71,6 +71,10 @@ class Prompt:
     source: str
     when: datetime  # timezone-aware, UTC
     text: str
+    # Claude Code and Codex history holds only what the user typed. Web
+    # recordings (Release 2) also carry the AI's replies, which learning reads
+    # as context but never takes a quote from.
+    role: str = "user"
 
 
 def clean(text: str) -> str | None:

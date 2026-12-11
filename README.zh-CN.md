@@ -92,7 +92,7 @@ mneva profile
 ### 3. 让档案保持最新
 
 - 随时可以改档案：`mneva capture` 新增一条记录，也可以直接编辑 `~/.mneva/store/` 下的 Markdown 文件。
-- 如果你用 Claude Code 或 Codex，`mneva learn` 会读你在里面打过的提问，对档案提出修改建议。你接受之前什么都不会改：`mneva learn --accept 1,2`（或 `all`）接受，`mneva learn --discard` 放弃。有了档案以后，它每天会在你打开 Claude Code 或 Codex 时自己跑一次，有待确认的修改时，下一次对话会提一句。设置 `MNEVA_LEARN_AUTO=0` 可以关掉。
+- 如果你用 Claude Code 或 Codex，`mneva learn` 会读你在里面打过的提问，更新你的档案。一条修改只有同时满足这几条才会自己生效：改的是 mneva 自己写的段落（你写过或改过的段落永远不会被自动改）；里面每条事实都有你本人的原话，而且在至少两个不同的日子出现过；不碰禁止清单（密码和密钥、健康、钱、法律事务、别人的事）。`mneva learn --undo` 可以撤销最近一次自动更新。其余的修改等你决定：`mneva learn --accept 1,2`（或 `all`）接受，`mneva learn --discard` 放弃。想让所有修改都先等你确认，运行 `mneva learn --mode review`。有了档案以后，它每天会在你打开 Claude Code 或 Codex 时自己跑一次，有待确认的修改时，下一次对话会提一句。设置 `MNEVA_LEARN_AUTO=0` 可以关掉。
 - `mneva upgrade` 会更新 mneva。商店版扩展由商店自动更新；手动加载的那一份由 `mneva upgrade` 刷新，扩展会自己重新加载。
 - `mneva uninstall` 会断开 mneva 和 Claude Code、Codex、Claude 桌面版以及浏览器的连接，你的记忆会保留。运行完它会列出还要你手动删的东西（浏览器扩展、程序本身）。`mneva uninstall --purge` 会在你输入 `delete` 确认后，把 mneva 的数据也全部删掉。
 
