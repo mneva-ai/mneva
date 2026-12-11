@@ -291,3 +291,42 @@ def test_a_held_proposal_does_not_stop_the_daily_run_in_auto_mode(home: Path, mo
     assert learn_auto.should_start(home, now)
     learn_mod.set_learn_mode(home, "review")
     assert not learn_auto.should_start(home, now)
+
+
+def test_a_write_failing_partway_still_leaves_what_was_applied_undoable(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mneva import learn_apply
+
+    rid = _learned(home).id
+    before = (home / "store" / f"{rid}.md").read_bytes()
+    real_write = learn_apply._write
+    calls = {"n": 0}
+
+    def flaky(edit, *args):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise OSError("disk full")
+        return real_write(edit, *args)
+
+    monkeypatch.setattr(learn_apply, "_write", flaky)
+    add = Edit(op="add", id=None, body="## 工具\n\n- Claude Code", reason="r", facts=["F1"])
+    with pytest.raises(OSError):
+        auto_apply([_update(rid), add], home, DAYS)
+    monkeypatch.setattr(learn_apply, "_write", real_write)
+
+    assert any("restored" in line for line in undo(home))
+    assert (home / "store" / f"{rid}.md").read_bytes() == before
+
+
+def test_undo_goes_on_when_one_file_cannot_be_restored(home: Path) -> None:
+    from mneva import learn_apply
+
+    rid = _learned(home).id
+    add = Edit(op="add", id=None, body="## 工具\n\n- Claude Code", reason="r", facts=["F1"])
+    auto_apply([_update(rid), add], home, DAYS)
+    (run,) = list((home / learn_apply.SNAPSHOT_DIR).iterdir())
+    (run / f"{rid}.md").unlink()  # e.g. removed by a cleanup tool
+
+    lines = undo(home)
+    assert any("could not restore" in line and rid in line for line in lines)
+    assert any("which the update added" in line for line in lines)
+    assert undo(home) == ["Nothing to undo."]

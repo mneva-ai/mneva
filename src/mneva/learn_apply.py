@@ -128,7 +128,10 @@ def _write(edit: Edit, home: Path, idx: Indexer, book: dict[str, Any]) -> tuple[
             body=edit.body,
             source=LEARN_SOURCE,
         )
-        write_record(record, home=home)
+        try:
+            write_record(record, home=home)
+        except FileExistsError:
+            return "skipped: a section with the same id already exists", None
     elif edit.id is None:
         return "skipped: no section", None
     elif edit.op == "remove":
@@ -209,16 +212,20 @@ def auto_apply(edits: list[Edit], home: Path, fact_days: Mapping[str, int]) -> t
         if edit.op == "update" and edit.id:
             shutil.copy2(_store_path(home, edit.id), snapshot / f"{edit.id}.md")
     written: list[dict[str, Any]] = []
-    with Indexer(home / "mneva.sqlite") as idx:
-        for edit in applied:
-            line, rid = _write(edit, home, idx, book)
-            if rid is not None:
-                files[rid] = {"existed": edit.op == "update", "after": _file_hash(_store_path(home, rid))}
-            written.append({**asdict(edit), "record": rid, "line": line})
-    manifest = {"run": snapshot.name, "created": datetime.now(UTC).isoformat(), "edits": written,
-                "files": files, "undone": False}
-    (snapshot / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
-    _save_book(home, book)
+    try:
+        with Indexer(home / "mneva.sqlite") as idx:
+            for edit in applied:
+                line, rid = _write(edit, home, idx, book)
+                if rid is not None:
+                    files[rid] = {"existed": edit.op == "update", "after": _file_hash(_store_path(home, rid))}
+                written.append({**asdict(edit), "record": rid, "line": line})
+    finally:
+        # Even when a write fails partway, what did reach the store stays undoable.
+        manifest = {"run": snapshot.name, "created": datetime.now(UTC).isoformat(), "edits": written,
+                    "files": files, "undone": False}
+        (snapshot / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+        _save_book(home, book)
+    applied = [e for e, w in zip(applied, written, strict=False) if w["record"] is not None]
 
     runs = sorted(p for p in (home / SNAPSHOT_DIR).iterdir() if p.is_dir())
     for old in runs[:-KEEP_SNAPSHOTS]:
@@ -254,31 +261,41 @@ def undo(home: Path) -> list[str]:
     run = home / SNAPSHOT_DIR / manifest["run"]
     book = _load_book(home)
     lines: list[str] = []
-    with Indexer(home / "mneva.sqlite") as idx:
-        for rid, entry in manifest.get("files", {}).items():
-            path = _store_path(home, rid)
-            if _file_hash(path) != entry.get("after"):
-                lines.append(f"left {rid} alone: it changed after the update")
-                continue
-            if entry.get("existed"):
-                shutil.copy2(run / f"{rid}.md", path)
-                record = read_record(rid, home=home)
-                idx.add(record)
-                mirror_if_configured(record, home)
-                book["written"][rid] = body_hash(record.body)
-                lines.append(f"restored {rid}")
-            else:
-                forget_record(rid, home=home)
-                idx.remove(rid)
-                book["written"].pop(rid, None)
-                lines.append(f"removed {rid}, which the update added")
-            if rid not in book["undone_records"]:
-                book["undone_records"].append(rid)
+    # Marked first: the user asked to undo this run, so none of it applies by
+    # itself again, whatever happens to each file below.
+    for rid in manifest.get("files", {}):
+        if rid not in book["undone_records"]:
+            book["undone_records"].append(rid)
     for edit in manifest.get("edits", []):
         for fid in edit.get("facts") or []:
             if fid not in book["undone_facts"]:
                 book["undone_facts"].append(fid)
-    manifest["undone"] = True
-    (run / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
-    _save_book(home, book)
+    try:
+        with Indexer(home / "mneva.sqlite") as idx:
+            for rid, entry in manifest.get("files", {}).items():
+                path = _store_path(home, rid)
+                if _file_hash(path) != entry.get("after"):
+                    lines.append(f"left {rid} alone: it changed after the update")
+                    continue
+                try:
+                    if entry.get("existed"):
+                        shutil.copy2(run / f"{rid}.md", path)
+                        record = read_record(rid, home=home)
+                        idx.add(record)
+                        mirror_if_configured(record, home)
+                        book["written"][rid] = body_hash(record.body)
+                        lines.append(f"restored {rid}")
+                    else:
+                        forget_record(rid, home=home)
+                        idx.remove(rid)
+                        book["written"].pop(rid, None)
+                        lines.append(f"removed {rid}, which the update added")
+                except OSError as exc:
+                    lines.append(f"could not restore {rid}: {exc}")
+    finally:
+        # A file restored before a failure must not be offered for undo again:
+        # its hash no longer matches and it would read as "changed after".
+        manifest["undone"] = True
+        (run / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+        _save_book(home, book)
     return lines
