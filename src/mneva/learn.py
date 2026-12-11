@@ -1,17 +1,20 @@
 """learn.py: keep the profile current from what the user typed into their AI tools.
 
 ``mneva learn`` reads new prompts from local Claude Code and Codex history
-(``history.py``), extracts dated facts about the user chunk by chunk on a
-cheaper model, then asks a stronger model for edits to the existing profile
-records. Edits are saved as a proposal and reach the store only when the user
-accepts them: one wrong fact would otherwise be inserted into every AI chat.
-Spec: .claude/specs/p1-history-import.spec.md.
+(``history.py``), extracts facts about the user chunk by chunk on a cheaper
+model, each with the user's own words as quotes (``learn_evidence.py``), then
+asks a stronger model for edits to the existing profile records. In the default
+``auto`` mode, edits that pass every gate in ``learn_apply.py`` apply by
+themselves with a snapshot that ``mneva learn --undo`` rolls back; the rest are
+saved as a proposal for the user to accept. In ``review`` mode every edit waits
+for acceptance. Specs: .claude/specs/p1-history-import.spec.md, and
+p1-web-users.spec.md ("Auto-apply with undo", 2026-12-09).
 """
 from __future__ import annotations
 
 import json
 import sys
-from dataclasses import asdict, dataclass, replace
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -20,19 +23,15 @@ import click
 
 from mneva import history
 from mneva.brief import PROFILE_SCOPE
+from mneva.config import Config, ConfigError, generate_token, load_config, save_config
 from mneva.distill import chunk_text
-from mneva.indexer import Indexer
+from mneva.learn_apply import Edit, apply_edits, auto_apply, undo
+from mneva.learn_evidence import Ledger
 from mneva.paths import ensure_home
 from mneva.providers import Provider, ProviderError, get_provider
-from mneva.store import (
-    Record,
-    forget_record,
-    iter_records,
-    make_record_id,
-    read_record,
-    write_record,
-)
-from mneva.vault import mirror_if_configured
+from mneva.store import Record, iter_records, read_record
+
+__all__ = ["Edit", "apply_edits"]  # re-exported: callers and tests import them from here
 
 # Bookkeeping, not memory: deleting either file loses no record.
 STATE_FILE = "learn-state.json"
@@ -47,6 +46,7 @@ _MAX_TOKENS = 8000
 PROFILE_BUDGET_CHARS = 3000
 PROFILE_MARKER = "=== PROFILE ==="
 _OPS = ("update", "add", "remove")
+MODES = ("auto", "review")
 # Both steps carry this: the profile is inserted into every chat, in every
 # tool, so what one step lets through the other must still stop.
 _NEVER = (
@@ -61,13 +61,19 @@ and services they use, their projects and each project's current state, their pr
 
 Rules:
 - Only facts the prompts support. Do not guess.
-- One sentence per fact, starting with the date it was last seen (YYYY-MM-DD), in the language the person writes in.
+- One sentence per fact, in the language the person writes in.
+- Every fact carries "quotes": one to three short pieces of the person's own words from the prompts that show it,
+  copied character for character (at least a few words each). A fact you cannot quote is not a fact.
+- If a fact says the same as one under KNOWN FACTS, set "same_as" to that id, else null.
 - Skip one-off task details, code and error messages.
 - {never}
-- A preference repeated many times is one fact, dated when it was last seen.
+- A preference repeated many times is one fact.
 - At most 40 facts.
 
-Answer with JSON only: {{"facts": ["YYYY-MM-DD: ...", ...]}}
+Answer with JSON only: {{"facts": [{{"fact": "...", "quotes": ["..."], "same_as": "F12" | null}}, ...]}}
+
+=== KNOWN FACTS ===
+{known}
 
 === PROMPTS ===
 """
@@ -87,19 +93,14 @@ A rule that applies to one project or client goes inside that project's entry, n
 Keep the person's language, voice and heading style. Add nothing the facts do not support. Leave sections that need
 no change out of the answer. The whole profile must stay under {budget} characters.
 
+Every edit lists in "facts" the ids of all the facts it relies on.
+
 Answer with JSON only:
 {{"edits": [{{"op": "update" | "add" | "remove", "id": "<section id, for update and remove>",
-"body": "<full Markdown, for update and add>", "reason": "<one short line in the person's language>"}}]}}
+"body": "<full Markdown, for update and add>", "reason": "<one short line in the person's language>",
+"facts": ["F3", ...]}}]}}
 
 """
-
-
-@dataclass(frozen=True, slots=True)
-class Edit:
-    op: str
-    id: str | None
-    body: str | None
-    reason: str
 
 
 def make_providers(backend: str, *, allow_api_key: bool = True) -> tuple[Provider, Provider]:
@@ -127,17 +128,27 @@ def _json_object(raw: str) -> dict[str, Any]:
 
 
 def extract_facts(
-    provider: Provider, prompts: list[history.Prompt], *, progress: Any = None
+    provider: Provider, prompts: list[history.Prompt], *, ledger: Ledger, progress: Any = None
 ) -> list[str]:
-    text = "\n\n".join(f"[{p.when:%Y-%m-%d} {p.source}] {p.text}" for p in prompts)
+    """Add the facts the user's own words back to *ledger*; returns their ids, once each.
+
+    Each chunk sees the ledger as it stands, so a fact repeated in a later
+    chunk or on a later day joins its earlier entry instead of starting over.
+    """
+    # AI replies (web recordings) are context for reading the user's words;
+    # Ledger.add takes quotes from the user's own prompts only.
+    text = "\n\n".join(
+        f"[{p.when:%Y-%m-%d} {p.source}{'' if p.role == 'user' else ', AI reply'}] {p.text}" for p in prompts
+    )
     chunks = chunk_text(text, _CHUNK_CHARS)
-    facts: list[str] = []
+    touched: list[str] = []
     for n, chunk in enumerate(chunks, 1):
         if progress is not None:
             progress(f"  extracting facts: part {n} of {len(chunks)}")
-        found = _json_object(provider.complete(_EXTRACT_PROMPT.format(never=_NEVER) + chunk, max_tokens=_MAX_TOKENS)).get("facts")
-        facts.extend(f.strip() for f in found or [] if isinstance(f, str) and f.strip())
-    return facts
+        prompt = _EXTRACT_PROMPT.format(never=_NEVER, known=ledger.known() or "(none yet)") + chunk
+        found = _json_object(provider.complete(prompt, max_tokens=_MAX_TOKENS)).get("facts")
+        touched.extend(f for f in ledger.add(found if isinstance(found, list) else [], prompts) if f not in touched)
+    return touched
 
 
 def propose_edits(provider: Provider, records: list[Record], facts: list[str]) -> list[Edit]:
@@ -157,14 +168,15 @@ def propose_edits(provider: Provider, records: list[Record], facts: list[str]) -
         rid = raw_id if isinstance(raw_id, str) and raw_id in current else None
         body = raw_body.strip() if isinstance(raw_body, str) else ""
         reason = str(raw.get("reason") or "").strip()
+        cited = [f for f in raw.get("facts") or [] if isinstance(f, str)] if isinstance(raw.get("facts"), list) else []
         if op == "remove":
             if rid is not None:
-                edits.append(Edit(op=op, id=rid, body=None, reason=reason))
+                edits.append(Edit(op=op, id=rid, body=None, reason=reason, facts=cited))
         elif op == "add":
             if body:
-                edits.append(Edit(op=op, id=None, body=body, reason=reason))
+                edits.append(Edit(op=op, id=None, body=body, reason=reason, facts=cited))
         elif rid is not None and body and body != current[rid]:
-            edits.append(Edit(op=op, id=rid, body=body, reason=reason))
+            edits.append(Edit(op=op, id=rid, body=body, reason=reason, facts=cited))
     return edits
 
 
@@ -190,40 +202,21 @@ def _load_state(home: Path) -> dict[str, datetime]:
     return state
 
 
-def apply_edits(edits: list[Edit], home: Path) -> list[str]:
-    """Write accepted edits through the normal store path; returns one line per edit."""
-    done: list[str] = []
-    with Indexer(home / "mneva.sqlite") as idx:
-        for edit in edits:
-            if edit.op == "add" and edit.body:
-                record = Record(
-                    id=make_record_id(PROFILE_SCOPE, edit.body),
-                    scope=PROFILE_SCOPE,
-                    lifespan="permanent",
-                    tool="mneva-learn",
-                    body=edit.body,
-                    source="mneva learn",
-                )
-                write_record(record, home=home)
-            elif edit.id is None:
-                continue
-            elif edit.op == "remove":
-                forget_record(edit.id, home=home)
-                idx.remove(edit.id)
-                done.append(f"removed {edit.id}")
-                continue
-            else:
-                try:
-                    # Same id: the brief, the index and the vault all key on it.
-                    record = replace(read_record(edit.id, home=home), body=edit.body or "")
-                except FileNotFoundError:
-                    done.append(f"skipped {edit.id}: no longer exists")
-                    continue
-                write_record(record, home=home, overwrite=True)
-            idx.add(record)
-            mirror_if_configured(record, home)
-            done.append(f"{'added' if edit.op == 'add' else 'updated'} {record.id}")
-    return done
+def learn_mode(home: Path) -> str:
+    """"auto" unless the user switched to "review"; no config yet means the default."""
+    try:
+        mode = load_config(home).learn_mode
+    except ConfigError:
+        return "auto"
+    return mode if mode in MODES else "auto"
+
+
+def set_learn_mode(home: Path, mode: str) -> None:
+    try:
+        config = load_config(home)
+    except ConfigError:
+        config = Config(token=generate_token())
+    save_config(replace(config, learn_mode=mode), home)
 
 
 def _indent(text: str) -> str:
@@ -234,6 +227,8 @@ def _show(edits: list[Edit], home: Path) -> None:
     click.echo(f"\nProposed changes to your profile ({len(edits)}):")
     for n, edit in enumerate(edits, 1):
         click.echo(f"\n{n}. {edit.op} {edit.id or ''}  ({edit.reason})")
+        if edit.hold:
+            click.echo(f"   not applied by itself: {edit.hold}")
         if edit.op != "add" and edit.id:
             try:
                 click.echo("   now:\n" + _indent(read_record(edit.id, home=home).body))
@@ -276,9 +271,29 @@ def _finish(proposal_path: Path, edits: list[Edit], picked: list[int], home: Pat
 @click.option("--all", "from_start", is_flag=True, help="Read all history again, not just what is new.")
 @click.option("--accept", help="Apply the pending proposal's changes by number (1,3) or 'all'.")
 @click.option("--discard", is_flag=True, help="Drop the pending proposal without applying it.")
-def learn_command(backend: str, from_start: bool, accept: str | None, discard: bool) -> None:
+@click.option("--undo", "undo_last", is_flag=True, help="Roll back the newest update mneva applied by itself.")
+@click.option(
+    "--mode",
+    type=click.Choice(MODES),
+    help="auto (default): well-evidenced edits apply by themselves, with --undo. review: nothing changes until you accept.",
+)
+def learn_command(
+    backend: str, from_start: bool, accept: str | None, discard: bool, undo_last: bool, mode: str | None
+) -> None:
     """Update your profile from what you typed into Claude Code and Codex."""
     home = ensure_home()
+    if mode is not None:
+        set_learn_mode(home, mode)
+        click.echo(
+            "Learned edits now apply by themselves when well evidenced; undo with `mneva learn --undo`."
+            if mode == "auto"
+            else "Learned edits now wait for you: `mneva learn --accept`."
+        )
+        return
+    if undo_last:
+        for line in undo(home):
+            click.echo(f"  {line}" if line != "Nothing to undo." else line)
+        return
     proposal_path = home / PROPOSAL_FILE
     proposal = _read_json(proposal_path)
     if discard or accept is not None:
@@ -290,7 +305,7 @@ def learn_command(backend: str, from_start: bool, accept: str | None, discard: b
             return
     if proposal is None:
         proposal = new_proposal(home, backend=backend, from_start=from_start)
-        if proposal is None:
+        if proposal is None or not proposal.get("edits"):
             return
     edits = [Edit(**e) for e in proposal.get("edits", [])]
     if accept is not None:
@@ -334,10 +349,12 @@ def new_proposal(
     min_prompts: int = 1,
     allow_api_key: bool = True,
 ) -> dict[str, Any] | None:
-    """Read new prompts, ask the models, save and return the proposal (None if no edits).
+    """Read new prompts, ask the models, apply what may apply by itself, save the rest.
 
-    Below *min_prompts* nothing is sent and the watermark stays, so those
-    prompts count toward the next run. *max_chars* keeps only the newest
+    Returns None when the models proposed no edits; otherwise a dict whose
+    "edits" are the held ones (saved as the proposal) and "applied" the ones
+    written. Below *min_prompts* nothing is sent and the watermark stays, so
+    those prompts count toward the next run. *max_chars* keeps only the newest
     prompts; the older ones are passed over for good.
     """
     state = {} if from_start else _load_state(home)
@@ -356,15 +373,19 @@ def new_proposal(
         + ", ".join(f"{n} prompts from {s}" for s, n in counts.items() if n)
         + f". Sending them to {backend} to extract facts (this can take a while)."
     )
+    ledger = Ledger.load(home)
+    ledger.prune(datetime.now().astimezone().date())
     try:
         extractor, merger = make_providers(backend, allow_api_key=allow_api_key)
-        facts = extract_facts(extractor, prompts, progress=lambda m: click.echo(m, err=True))
+        touched = extract_facts(extractor, prompts, ledger=ledger, progress=lambda m: click.echo(m, err=True))
+        facts = ledger.lines(touched)
         records = [r for r in iter_records(home=home) if r.scope == PROFILE_SCOPE]
         edits = propose_edits(merger, records, facts) if facts else []
     except ProviderError as exc:
         raise click.ClickException(str(exc)) from exc
+    ledger.save(home)
     cost = sum(getattr(p, "cost_usd", 0.0) for p in {id(extractor): extractor, id(merger): merger}.values())
-    click.echo(f"{len(facts)} facts found. Model cost estimate: ${cost:.2f}.")
+    click.echo(f"{len(facts)} facts backed by your own words. Model cost estimate: ${cost:.2f}.")
 
     for source in history.SOURCES:
         newest = max((p.when for p in prompts if p.source == source), default=None)
@@ -374,12 +395,27 @@ def new_proposal(
     if not edits:
         click.echo("No changes to your profile proposed.")
         return None
+    if learn_mode(home) == "auto":
+        applied, held = auto_apply(edits, home, ledger.day_counts({f for e in edits for f in e.facts}))
+    else:
+        applied, held = [], edits
+    if applied:
+        click.echo(f"Updated {len(applied)} section(s) of your profile by itself:")
+        for edit in applied:
+            click.echo(f"  {edit.op} {edit.id or 'new section'}: {edit.reason}")
+        click.echo("New chats get the updated profile. To roll this back: mneva learn --undo")
     proposal = {
         "created": datetime.now(UTC).isoformat(),
         "prompts": counts,
         "facts": facts,
         "cost_usd": round(cost, 4),
-        "edits": [asdict(e) for e in edits],
+        "applied": [asdict(e) for e in applied],
+        "edits": [asdict(e) for e in held],
     }
-    _write_json(home / PROPOSAL_FILE, proposal)
+    if held:
+        # The newest run replaces an older proposal: its edits were written
+        # against an older profile, and its facts are kept in the ledger.
+        _write_json(home / PROPOSAL_FILE, proposal)
+    elif applied:
+        (home / PROPOSAL_FILE).unlink(missing_ok=True)
     return proposal

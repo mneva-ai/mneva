@@ -20,6 +20,9 @@ class Config:
     embedding_model: str = "text-embedding-3-small"
     synthesize_default_backend: str = "anthropic"
     vault_path: str | None = None  # absolute path to an Obsidian vault
+    # "auto": well-evidenced learned edits apply by themselves, with undo.
+    # "review": nothing changes until the user accepts (`mneva learn --mode`).
+    learn_mode: str = "auto"
 
 
 def generate_token() -> str:

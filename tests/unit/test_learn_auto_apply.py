@@ -1,0 +1,332 @@
+"""Auto-apply with undo (spec p1-web-users, acceptance 14a to 14c).
+
+Learned edits apply by themselves only when every gate passes; anything else
+stays a proposal. Every auto-apply keeps a snapshot that `mneva learn --undo`
+restores byte for byte. A fake provider stands in for the model.
+"""
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+from mneva import learn as learn_mod
+from mneva import learn_auto
+from mneva.cli import app
+from mneva.history import Prompt
+from mneva.learn_apply import Edit, apply_edits, auto_apply, body_hash, never_hit, undo
+from mneva.learn_evidence import Ledger, local_day
+from mneva.store import Record, iter_records, read_record, write_record
+
+DAY1 = datetime(2026, 5, 3, 12, tzinfo=UTC)
+DAY2 = DAY1 + timedelta(days=1)
+
+
+def _user(text: str, when: datetime = DAY1) -> Prompt:
+    return Prompt(source="claude-code", when=when, text=text)
+
+
+# --- evidence: verbatim user quotes, counted by day ------------------------
+
+
+def test_a_quote_found_only_in_assistant_text_is_dropped() -> None:
+    ledger = Ledger()
+    prompts = [
+        _user("帮我把这一页翻译一下"),
+        Prompt(source="web", when=DAY1, text="你之前说过你想要法语回答", role="assistant"),
+    ]
+    raw = [
+        {"fact": "wants answers in French", "quotes": ["你想要法语回答"], "same_as": None},
+        {"fact": "translates pages", "quotes": ["把这一页翻译"], "same_as": None},
+    ]
+    touched = ledger.add(raw, prompts)
+    assert len(touched) == 1
+    assert ledger.facts[touched[0]]["fact"] == "translates pages"
+
+
+def test_short_or_missing_quotes_do_not_count() -> None:
+    ledger = Ledger()
+    raw = [
+        {"fact": "a", "quotes": ["帮我"], "same_as": None},
+        {"fact": "b", "quotes": [], "same_as": None},
+        "2026-05-03: an old-style fact with no quote",
+    ]
+    assert ledger.add(raw, [_user("帮我把这一页翻译一下")]) == []
+
+
+def test_the_same_fact_on_a_later_day_adds_a_day(tmp_mneva_home: Path) -> None:
+    ledger = Ledger()
+    (fid,) = ledger.add([{"fact": "用中文", "quotes": ["请用中文回答"], "same_as": None}], [_user("请用中文回答我", DAY1)])
+    assert ledger.day_counts([fid]) == {fid: 1}
+    ledger.save(tmp_mneva_home)
+
+    again = Ledger.load(tmp_mneva_home)
+    raw = [{"fact": "answers in Chinese", "quotes": ["以后都用中文回答"], "same_as": fid}]
+    assert again.add(raw, [_user("以后都用中文回答", DAY2)]) == [fid]
+    assert again.day_counts([fid]) == {fid: 2}
+    assert again.facts[fid]["fact"] == "answers in Chinese"  # newest wording
+
+
+def test_one_prompt_repeated_on_two_days_counts_twice() -> None:
+    ledger = Ledger()
+    raw = [{"fact": "用中文", "quotes": ["请用中文回答"], "same_as": None}]
+    (fid,) = ledger.add(raw, [_user("请用中文回答", DAY1), _user("请用中文回答 谢谢", DAY2)])
+    assert ledger.day_counts([fid]) == {fid: 2}
+
+
+def test_old_evidence_is_forgotten() -> None:
+    ledger = Ledger()
+    (fid,) = ledger.add([{"fact": "x", "quotes": ["请用中文回答"], "same_as": None}], [_user("请用中文回答", DAY1)])
+    ledger.prune(datetime.fromisoformat(local_day(DAY1)).date() + timedelta(days=31))
+    assert fid not in ledger.facts
+
+
+# --- the four gates (14a) ---------------------------------------------------
+
+
+@pytest.fixture
+def home(tmp_mneva_home: Path) -> Path:
+    # A section mneva learned (hash stored) and one the user wrote.
+    apply_edits([Edit(op="add", id=None, body="## 偏好\n\n- 用中文回答", reason="r")], tmp_mneva_home)
+    user = Record(id="aaaa000000000001", scope="profile", lifespan="permanent", tool="mneva-profile",
+                  body="## 我是谁\n\n- 产品经理", source="who")
+    write_record(user, home=tmp_mneva_home)
+    return tmp_mneva_home
+
+
+def _learned(home: Path) -> Record:
+    (record,) = [r for r in iter_records(home=home) if r.source == "mneva learn"]
+    return record
+
+
+DAYS = {"F1": 2, "F2": 1}
+
+
+def _update(rid: str, body: str = "## 偏好\n\n- 用中文回答\n- 先给结论", facts: tuple[str, ...] = ("F1",)) -> Edit:
+    return Edit(op="update", id=rid, body=body, reason="r", facts=list(facts))
+
+
+def test_well_evidenced_update_to_a_learned_section_applies(home: Path) -> None:
+    rid = _learned(home).id
+    applied, held = auto_apply([_update(rid)], home, DAYS)
+    assert [e.id for e in applied] == [rid] and held == []
+    assert read_record(rid, home=home).body.endswith("先给结论")
+
+
+def test_add_with_two_day_facts_applies(home: Path) -> None:
+    applied, held = auto_apply([Edit(op="add", id=None, body="## 工具\n\n- Claude Code", reason="r", facts=["F1"])], home, DAYS)
+    assert len(applied) == 1 and held == []
+    assert any("Claude Code" in r.body for r in iter_records(home=home))
+
+
+@pytest.mark.parametrize(
+    ("make", "why"),
+    [
+        (lambda h: _update(_learned(h).id, facts=("F2",)), "one day"),
+        (lambda h: _update(_learned(h).id, facts=("F1", "F9")), "one day"),  # F9: dropped, no user quote
+        (lambda h: _update(_learned(h).id, facts=()), "quote"),
+        (lambda h: _update("aaaa000000000001", "## 我是谁\n\n- 产品经理, 也写代码"), "you wrote"),
+        (lambda h: _update(_learned(h).id, "## 偏好\n\n- 用中文回答\n- 我的签证在续"), "never"),
+        (lambda h: Edit(op="remove", id=_learned(h).id, body=None, reason="r", facts=["F1"]), "remove"),
+    ],
+)
+def test_edits_that_miss_a_gate_stay_proposals(home: Path, make, why: str) -> None:
+    edit = make(home)
+    before = {r.id: r.body for r in iter_records(home=home)}
+    applied, held = auto_apply([edit], home, DAYS)
+    assert applied == [] and len(held) == 1 and why in held[0].hold
+    assert {r.id: r.body for r in iter_records(home=home)} == before
+
+
+def test_a_learned_section_edited_by_hand_stays_a_proposal(home: Path) -> None:
+    record = _learned(home)
+    write_record(replace(record, body=record.body + "\n- 我自己加的"), home=home, overwrite=True)
+    applied, held = auto_apply([_update(record.id)], home, DAYS)
+    assert applied == [] and "edited" in held[0].hold
+
+
+def test_a_learned_section_with_no_stored_hash_stays_a_proposal(home: Path) -> None:
+    old = Record(id="cccc000000000001", scope="profile", lifespan="permanent", tool="mneva-learn",
+                 body="## 工具\n\n- Codex", source="mneva learn")
+    write_record(old, home=home)  # written before this release: no hash on file
+    applied, held = auto_apply([_update(old.id, "## 工具\n\n- Codex\n- Claude Code")], home, DAYS)
+    assert applied == [] and "edited" in held[0].hold
+
+
+def test_never_list_in_code() -> None:
+    assert never_hit("- 用中文回答, 先给结论") is None
+    assert never_hit("- my password is hunter2") is not None
+    assert never_hit("- key sk-abcdefghijklmnopqrstuv") is not None
+    assert never_hit("- 在办 H-1B 签证") is not None
+    assert never_hit("- 最近在吃抗抑郁的药") is not None
+    assert never_hit("- 房贷还有 30 万") is not None
+
+
+# --- snapshot and undo (14b) -------------------------------------------------
+
+
+def test_undo_restores_every_file_byte_for_byte(home: Path) -> None:
+    rid = _learned(home).id
+    path = home / "store" / f"{rid}.md"
+    before = path.read_bytes()
+    add = Edit(op="add", id=None, body="## 工具\n\n- Claude Code", reason="r", facts=["F1"])
+    auto_apply([_update(rid), add], home, DAYS)
+    assert len(list(iter_records(home=home))) == 3
+
+    lines = undo(home)
+    assert path.read_bytes() == before
+    assert len(list(iter_records(home=home))) == 2  # the added section is gone again
+    assert any("restored" in line for line in lines)
+    assert undo(home) == ["Nothing to undo."]
+
+
+def test_undo_leaves_a_file_edited_since_the_run_alone(home: Path) -> None:
+    record = _learned(home)
+    auto_apply([_update(record.id)], home, DAYS)
+    write_record(replace(record, body="## 偏好\n\n- 我改过了"), home=home, overwrite=True)
+
+    lines = undo(home)
+    assert read_record(record.id, home=home).body.endswith("我改过了")
+    assert any("left" in line and record.id in line for line in lines)
+
+
+def test_an_undone_change_is_not_applied_again_by_itself(home: Path) -> None:
+    rid = _learned(home).id
+    auto_apply([_update(rid)], home, DAYS)
+    undo(home)
+    applied, held = auto_apply([_update(rid, "## 偏好\n\n- 用中文回答\n- 先说结论")], home, DAYS)
+    assert applied == [] and "undid" in held[0].hold
+
+
+def test_snapshots_keep_the_newest_runs(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mneva import learn_apply
+
+    monkeypatch.setattr(learn_apply, "KEEP_SNAPSHOTS", 2)
+    for n in range(3):
+        auto_apply([Edit(op="add", id=None, body=f"## 段 {n}\n\n- x", reason="r", facts=["F1"])], home, DAYS)
+    assert len(list((home / learn_apply.SNAPSHOT_DIR).iterdir())) == 2
+
+
+def test_hash_is_of_the_body_read_back() -> None:
+    assert body_hash("a\n") != body_hash("b\n")
+
+
+# --- the whole run, from the command line (14a, 14b, 14c) ------------------
+
+
+class TwoDayProvider:
+    name = "fake"
+    cost_usd = 0.0
+
+    def __init__(self, learned_id: str) -> None:
+        self.learned_id = learned_id
+
+    def complete(self, prompt: str, *, max_tokens: int) -> str:
+        if learn_mod.PROFILE_MARKER in prompt:
+            fid = prompt.split("=== FACTS ===\n", 1)[1].split("]", 1)[0].lstrip("[")
+            edit = {"op": "update", "id": self.learned_id, "body": "## 偏好\n\n- 用中文回答\n- 先给结论",
+                    "reason": "多次要求先给结论", "facts": [fid]}
+            return json.dumps({"edits": [edit]}, ensure_ascii=False)
+        return json.dumps({"facts": [{"fact": "wants the conclusion first", "quotes": ["先给结论, 再展开"], "same_as": None}]})
+
+
+@pytest.fixture
+def cli_home(home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    claude_dir = tmp_path / "claude"
+    claude_dir.mkdir()
+    rows = [
+        {"display": f"先给结论, 再展开 ({n})", "pastedContents": {}, "timestamp": int(when.timestamp() * 1000),
+         "project": "x", "sessionId": "s"}
+        for n, when in enumerate((DAY1, DAY2))
+    ]
+    (claude_dir / "history.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(claude_dir))
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / "no-codex"))
+    fake = TwoDayProvider(_learned(home).id)
+    monkeypatch.setattr(learn_mod, "make_providers", lambda backend, **kw: (fake, fake))
+    return home
+
+
+def test_cli_run_applies_by_itself_and_undo_rolls_it_back(cli_home: Path) -> None:
+    rid = _learned(cli_home).id
+    before = (cli_home / "store" / f"{rid}.md").read_bytes()
+    runner = CliRunner()
+
+    result = runner.invoke(app, ["learn"])
+    assert result.exit_code == 0, result.output
+    assert read_record(rid, home=cli_home).body.endswith("先给结论")
+    assert "mneva learn --undo" in result.output
+    assert not (cli_home / learn_mod.PROPOSAL_FILE).exists()
+
+    result = runner.invoke(app, ["learn", "--undo"])
+    assert result.exit_code == 0, result.output
+    assert (cli_home / "store" / f"{rid}.md").read_bytes() == before
+
+
+def test_review_mode_applies_nothing_without_an_accept(cli_home: Path) -> None:
+    rid = _learned(cli_home).id
+    runner = CliRunner()
+    result = runner.invoke(app, ["learn", "--mode", "review"])
+    assert result.exit_code == 0, result.output
+    assert learn_mod.learn_mode(cli_home) == "review"
+
+    result = runner.invoke(app, ["learn"])
+    assert result.exit_code == 0, result.output
+    assert read_record(rid, home=cli_home).body == "## 偏好\n\n- 用中文回答"
+    assert json.loads((cli_home / learn_mod.PROPOSAL_FILE).read_text(encoding="utf-8"))["edits"]
+
+    runner.invoke(app, ["learn", "--mode", "auto"])
+    assert learn_mod.learn_mode(cli_home) == "auto"
+
+
+def test_a_held_proposal_does_not_stop_the_daily_run_in_auto_mode(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv(learn_auto.OFF_VAR, raising=False)
+    monkeypatch.setattr(learn_auto.shutil, "which", lambda name: "/bin/claude")
+    (home / learn_mod.PROPOSAL_FILE).write_text('{"edits": []}', encoding="utf-8")
+    now = datetime.now(UTC)
+    assert learn_auto.should_start(home, now)
+    learn_mod.set_learn_mode(home, "review")
+    assert not learn_auto.should_start(home, now)
+
+
+def test_a_write_failing_partway_still_leaves_what_was_applied_undoable(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from mneva import learn_apply
+
+    rid = _learned(home).id
+    before = (home / "store" / f"{rid}.md").read_bytes()
+    real_write = learn_apply._write
+    calls = {"n": 0}
+
+    def flaky(edit, *args):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise OSError("disk full")
+        return real_write(edit, *args)
+
+    monkeypatch.setattr(learn_apply, "_write", flaky)
+    add = Edit(op="add", id=None, body="## 工具\n\n- Claude Code", reason="r", facts=["F1"])
+    with pytest.raises(OSError):
+        auto_apply([_update(rid), add], home, DAYS)
+    monkeypatch.setattr(learn_apply, "_write", real_write)
+
+    assert any("restored" in line for line in undo(home))
+    assert (home / "store" / f"{rid}.md").read_bytes() == before
+
+
+def test_undo_goes_on_when_one_file_cannot_be_restored(home: Path) -> None:
+    from mneva import learn_apply
+
+    rid = _learned(home).id
+    add = Edit(op="add", id=None, body="## 工具\n\n- Claude Code", reason="r", facts=["F1"])
+    auto_apply([_update(rid), add], home, DAYS)
+    (run,) = list((home / learn_apply.SNAPSHOT_DIR).iterdir())
+    (run / f"{rid}.md").unlink()  # e.g. removed by a cleanup tool
+
+    lines = undo(home)
+    assert any("could not restore" in line and rid in line for line in lines)
+    assert any("which the update added" in line for line in lines)
+    assert undo(home) == ["Nothing to undo."]

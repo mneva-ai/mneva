@@ -3,9 +3,10 @@
 mneva's MCP server starts with every Claude Code or Codex session, so it is
 the one place mneva runs daily with no scheduler and nothing to set up. On
 start it calls maybe_start(), which launches one background run when the last
-finished run is older than INTERVAL. The run only proposes: the proposal
-reaches the user through replay_context (pending_notice), and the profile
-changes only when they accept it with ``mneva learn --accept``.
+finished run is older than INTERVAL. In the default ``auto`` mode the run
+applies well-evidenced edits by itself (learn_apply.py, undo with ``mneva learn
+--undo``); edits that miss a gate are saved as a proposal that reaches the user
+through replay_context (pending_notice) and changes nothing until accepted.
 """
 from __future__ import annotations
 
@@ -64,8 +65,13 @@ def _lock_held(home: Path, now: datetime) -> bool:
 def should_start(home: Path, now: datetime) -> bool:
     if os.environ.get(OFF_VAR) == "0" or shutil.which("claude") is None:
         return False
-    # A pending proposal waits for the user; a second run would have to merge into it.
-    if (home / learn.PROPOSAL_FILE).exists() or _lock_held(home, now):
+    if _lock_held(home, now):
+        return False
+    # In review mode a pending proposal waits for the user, and a second run
+    # would have to merge into it. In auto mode it must not: users who never
+    # review would stop learning, and a fact held for one day needs the next
+    # run to see it a second time. The next run replaces the proposal.
+    if learn.learn_mode(home) == "review" and (home / learn.PROPOSAL_FILE).exists():
         return False
     finished = _finished(home)
     if finished is not None and now - finished < INTERVAL:
@@ -116,7 +122,7 @@ def _take_lock(home: Path, now: datetime) -> bool:
 
 
 def run(home: Path) -> None:
-    """One background run: propose edits from new prompts, on the login only."""
+    """One background run: learn from new prompts, on the login only."""
     started = datetime.now(UTC)
     if not _take_lock(home, started):
         return
@@ -131,7 +137,11 @@ def run(home: Path) -> None:
                 min_prompts=MIN_PROMPTS,
                 allow_api_key=False,
             )
-            result = f"proposed {len(proposal['edits'])} changes" if proposal else "no proposal"
+            result = (
+                f"applied {len(proposal['applied'])} changes, proposed {len(proposal['edits'])}"
+                if proposal
+                else "no proposal"
+            )
         except click.ClickException as exc:
             result = f"failed: {exc.message}"
         click.echo(result)
@@ -147,10 +157,11 @@ def pending_notice(home: Path) -> str | None:
         return None
     changes = "1 proposed change" if count == 1 else f"{count} proposed changes"
     return (
-        f"mneva notice: mneva learned {changes} to this profile from the user's recent prompts. "
+        f"mneva notice: mneva learned {changes} to this profile from the user's recent prompts "
+        "that it did not apply by itself. "
         "Tell the user in one short line, in their language, before your answer: they can review them with "
         "`mneva learn` (in Claude Code, type `! mneva learn`), then apply them with `mneva learn --accept all` "
-        "or by number, or drop them with `mneva learn --discard`. Nothing changes until they accept."
+        "or by number, or drop them with `mneva learn --discard`. These change nothing until they accept."
     )
 
 

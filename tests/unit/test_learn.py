@@ -1,4 +1,4 @@
-"""Tests for ``mneva learn``: profile edits proposed from history, applied only on accept.
+"""Tests for ``mneva learn``: profile edits proposed from history; held ones apply only on accept.
 
 A fake provider stands in for the model, so no call leaves the machine. The
 real-data check is the founder's own run (see the spec's release gate).
@@ -17,7 +17,10 @@ from mneva.cli import app
 from mneva.learn import Edit, propose_edits
 from mneva.store import Record, iter_records, read_record, write_record
 
-EXTRACT_REPLY = json.dumps({"facts": ["2026-05-03: 在做 花园日记 App的前端重构"]}, ensure_ascii=False)
+EXTRACT_REPLY = json.dumps(
+    {"facts": [{"fact": "在做 花园日记 App的前端重构", "quotes": ["重构 花园日记 App的前端"], "same_as": None}]},
+    ensure_ascii=False,
+)
 
 
 class FakeProvider:

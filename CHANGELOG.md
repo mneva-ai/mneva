@@ -2,7 +2,26 @@
 
 ## [Unreleased]
 
+### Added
+- **`mneva learn` applies well-evidenced edits by itself, with undo.** An
+  edit applies without an accept only when it adds a section or changes one
+  mneva wrote and nobody edited since, every fact behind it is backed by your
+  own words typed on at least two different days, it passes the never-list
+  (now also checked in code on the final text), and it does not remove a
+  section. Everything else stays a proposal, as before. Each automatic
+  update keeps a snapshot of the files it changed (last 20 runs, under
+  `~/.mneva/snapshots/`); `mneva learn --undo` restores them byte for byte,
+  leaves alone any file you edited since, and an undone change never applies
+  by itself again. `mneva learn --mode review` makes every edit wait for you
+  again; `--mode auto` is the default.
+- Facts now carry verbatim quotes, checked against what you typed. Facts
+  without one are dropped. The quotes and the days they were typed are kept
+  for 30 days in `~/.mneva/learn-evidence.json`, so a fact can gather its
+  second day on a later run.
+
 ### Changed
+- The daily learn run no longer waits for a pending proposal in auto mode;
+  the newest run replaces it. In review mode it still waits.
 - Browser extension: Doubao's chat box is now found by its own selector,
   checked on the real site on 2026-12-10, instead of guessing the largest
   text field on the page. The profile goes in once on a new chat (also when
