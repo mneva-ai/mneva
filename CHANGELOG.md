@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-11
+
 ### Added
 - **`mneva learn` applies well-evidenced edits by itself, with undo.** An
   edit applies without an accept only when it adds a section or changes one
