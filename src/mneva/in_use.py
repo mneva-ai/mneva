@@ -35,6 +35,8 @@ def _is_in_use(path: Path) -> bool:
             return False
     except PermissionError:
         return True
+    except FileNotFoundError:  # gone since the folder was listed
+        return False
 
 
 def files_in_use(*, libraries: bool) -> list[Path]:

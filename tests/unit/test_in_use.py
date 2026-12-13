@@ -136,6 +136,10 @@ def test_a_running_program_is_in_use_and_can_be_moved(tmp_path: Path) -> None:
         running.wait()
 
 
+def test_a_file_that_is_gone_is_not_in_use(tmp_path: Path) -> None:
+    assert not in_use._is_in_use(tmp_path / "gone.pyd")
+
+
 # --- source_checkout ------------------------------------------------------
 
 
