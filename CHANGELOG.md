@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Fixed
+- **`mneva upgrade` works on Windows.** Windows will not overwrite a program
+  that is running, and `mneva.exe` is running the upgrade, so with the one-line
+  install it always ended in an error and skipped the setup refresh. If an AI
+  tool had mneva open and a dependency had a new version too, the upgrade
+  stopped halfway and left that dependency broken. Files in use are now
+  renamed out of the way first and put back if they were not replaced. If one
+  cannot be moved, the upgrade stops before changing anything and says which.
+  The fix is in the new version, so the upgrade from 0.11.0 or older still
+  shows the error once: close your AI tools, then run `uv tool upgrade mneva`
+  and `mneva setup`.
+- `mneva upgrade` on a source checkout (`pip install -e`) no longer tries to
+  replace it with the package from PyPI. It points to `git pull` and reruns
+  setup.
+
 ## [0.11.0] - 2026-12-11
 
 ### Added

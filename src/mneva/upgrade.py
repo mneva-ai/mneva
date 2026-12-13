@@ -30,8 +30,11 @@ from __future__ import annotations
 import subprocess
 import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 import click
+
+from mneva.in_use import FileInUseError, files_in_use, moved_aside
 
 # Install methods we can distinguish.
 PIPX = "pipx"
@@ -104,6 +107,27 @@ def plan_for(method: str) -> UpgradePlan:
     )
 
 
+def source_checkout() -> Path | None:
+    """The repository mneva runs from (an editable install), if it does.
+
+    Upgrading one from PyPI would silently swap the developer's code for the
+    published package.
+    """
+    root = Path(__file__).parents[2]
+    return root if (root / "pyproject.toml").exists() else None
+
+
+def files_to_move(method: str) -> list[Path]:
+    """Files in use that the tool for ``method`` would fail to replace.
+
+    pip moves loaded libraries away itself, and its site-packages can belong to
+    other programs, so there it is only the launchers. pipx handles both.
+    """
+    if method not in (PIP, UV_TOOL):
+        return []
+    return files_in_use(libraries=method == UV_TOOL)
+
+
 def setup_refresh_argv() -> list[str]:
     """Run setup in a new process: this one still runs the replaced version."""
     return [sys.executable, "-m", "mneva.cli", "setup", "--after-upgrade"]
@@ -124,7 +148,15 @@ def upgrade_command(dry_run: bool) -> None:
     Then refreshes what `mneva setup` installed. Use --dry-run to see the
     commands first.
     """
-    plan = plan_for(detect_install_method())
+    method = detect_install_method()
+    plan = plan_for(method)
+    if checkout := source_checkout():
+        plan = UpgradePlan(
+            method,
+            None,
+            f"mneva runs from the source code in {checkout}, so there is nothing to "
+            "install. Update it with: git pull",
+        )
     click.echo(plan.message)
     if dry_run:
         if plan.command is not None:
@@ -133,7 +165,13 @@ def upgrade_command(dry_run: bool) -> None:
         return
     if plan.command is not None:
         try:
-            result = subprocess.run(plan.command, check=False)  # noqa: S603
+            with moved_aside(files_to_move(method)):
+                result = subprocess.run(plan.command, check=False)  # noqa: S603
+        except FileInUseError as e:
+            raise click.ClickException(
+                f"nothing was changed: {e}. If another mneva command is running "
+                "(for example `mneva serve`), stop it and run `mneva upgrade` again."
+            ) from e
         except FileNotFoundError as e:
             raise click.ClickException(
                 f"could not find '{plan.command[0]}' on PATH. "
@@ -146,4 +184,7 @@ def upgrade_command(dry_run: bool) -> None:
         raise click.ClickException(
             "mneva was updated, but refreshing its setup failed (see above). Run: mneva setup"
         )
-    click.echo("mneva upgrade complete. Run `mneva --version` to confirm.")
+    click.echo(
+        "mneva upgrade complete. Run `mneva --version` to confirm. "
+        "AI tools that are open use the new version after a restart."
+    )

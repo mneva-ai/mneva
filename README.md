@@ -190,6 +190,8 @@ mneva upgrade
 
 It detects how mneva was installed (`pipx`, `uv tool`, `uvx` or `pip`), runs the matching update, then reruns `mneva setup` with the new version. That refreshes the browser extension copy, and the extension reloads itself, including in AI tabs that are already open. `--dry-run` prints the commands without running them.
 
+On Windows, upgrading from 0.11.0 or older ends in an error ("used by another process" or "access denied"). Close your AI tools, then run `uv tool upgrade mneva` and `mneva setup`. Later upgrades don't need this.
+
 ### Bring-your-own-key features
 
 `mneva synthesize`, `mneva digest` and `mneva distill` call an LLM provider (Anthropic, OpenAI, Google or OpenRouter) with a key from your environment. `mneva learn --backend` does the same instead of using your local Claude Code. See [`docs/providers.md`](https://github.com/mneva-ai/mneva/blob/main/docs/providers.md).
