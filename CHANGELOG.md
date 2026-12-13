@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-13
+
 ### Fixed
 - **`mneva upgrade` works on Windows.** Windows will not overwrite a program
   that is running, and `mneva.exe` is running the upgrade, so with the one-line
