@@ -204,6 +204,8 @@ mneva upgrade
 
 它会识别 mneva 当初是怎么装的（`pipx`、`uv tool`、`uvx` 或 `pip`），跑对应的更新命令，再用新版本重跑一次 `mneva setup`。这会刷新浏览器扩展的文件，扩展会自己重新加载，已经打开的 AI 网页也会生效。加 `--dry-run` 只打印命令。
 
+在 Windows 上，从 0.11.0 或更早的版本升级会报错（“另一个程序正在使用此文件”或“拒绝访问”）。关掉 AI 工具，依次运行 `uv tool upgrade mneva` 和 `mneva setup` 就好，以后升级不会再这样。
+
 ### 自带密钥的功能
 
 `mneva synthesize`、`mneva digest` 和 `mneva distill` 会用你环境变量里的密钥调用 LLM 服务商（Anthropic、OpenAI、Google 或 OpenRouter）。`mneva learn --backend` 也一样，用 API 代替本机的 Claude Code。配置方法见 [`docs/providers.md`](https://github.com/mneva-ai/mneva/blob/main/docs/providers.md)。
