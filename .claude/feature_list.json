@@ -222,6 +222,7 @@
         "files": "install/ (new), src/mneva/setup.py, src/mneva/native_host.py, src/mneva/extension/, later web_history.py and providers/codex_cli.py, providers/deepseek.py",
         "existing_pattern": "setup.AgentClient registration; native_host message handlers; learn_auto gates; providers/claude_cli.py for a login-only CLI engine",
         "key_constraints": "Native host must still import neither mneva.cli nor mneva.mcp_server. Recording only after consent; facts only from the user's own words. Founder's Claude desktop is the Microsoft Store build, which may ignore %APPDATA% config: test first, fall back to .mcpb. Store accounts and fees are the founder's to do.",
+        "auto_apply_2026_12_13": "Widened: edits are passages, and in user-written sections learning may add lines and replace short progress text by itself; rules, identity, long passages and deletions still ask. Spec: Passages, not sections.",
         "auto_apply_2026_12_09": "Founder approved: Release 2 learning auto-applies edits to learned sections (source: mneva learn, unedited) whose facts have user quotes on 2+ days and pass the never-list; removes and user-written sections stay proposals; snapshot + `mneva learn --undo` + popup diff; learn_mode auto by default, review switch; settings writes still need the user's Save. Spec section 'Auto-apply with undo', criteria 14a-14c, 15."
       },
       "acceptance_criteria": [

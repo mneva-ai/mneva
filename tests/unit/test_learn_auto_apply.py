@@ -18,7 +18,7 @@ from mneva import learn as learn_mod
 from mneva import learn_auto
 from mneva.cli import app
 from mneva.history import Prompt
-from mneva.learn_apply import Edit, apply_edits, auto_apply, body_hash, never_hit, undo
+from mneva.learn_apply import PROFILE_LIMIT_CHARS, Edit, apply_edits, auto_apply, never_hit, undo
 from mneva.learn_evidence import Ledger, local_day
 from mneva.store import Record, iter_records, read_record, write_record
 
@@ -88,12 +88,18 @@ def test_old_evidence_is_forgotten() -> None:
 # --- the four gates (14a) ---------------------------------------------------
 
 
+PROJECTS = "aaaa000000000001"
+LONG = "2. **大项目**。" + "这里写了很多背景和约定。" * 20
+# Like a real profile: one line per project holds its progress and its rules.
+USER_BODY = f"## 我在做的事\n\n1. **花园日记**。给园丁用的 App。当前阶段: 内测。规则: 数据必须和官方一致。\n{LONG}"
+
+
 @pytest.fixture
 def home(tmp_mneva_home: Path) -> Path:
     # A section mneva learned (hash stored) and one the user wrote.
     apply_edits([Edit(op="add", id=None, body="## 偏好\n\n- 用中文回答", reason="r")], tmp_mneva_home)
-    user = Record(id="aaaa000000000001", scope="profile", lifespan="permanent", tool="mneva-profile",
-                  body="## 我是谁\n\n- 产品经理", source="who")
+    user = Record(id=PROJECTS, scope="profile", lifespan="permanent", tool="mneva-profile",
+                  body=USER_BODY, source="profile-file#我在做的事")
     write_record(user, home=tmp_mneva_home)
     return tmp_mneva_home
 
@@ -106,15 +112,22 @@ def _learned(home: Path) -> Record:
 DAYS = {"F1": 2, "F2": 1}
 
 
-def _update(rid: str, body: str = "## 偏好\n\n- 用中文回答\n- 先给结论", facts: tuple[str, ...] = ("F1",)) -> Edit:
-    return Edit(op="update", id=rid, body=body, reason="r", facts=list(facts))
+def _append(rid: str, line: str = "- 先给结论", facts: tuple[str, ...] = ("F1",)) -> Edit:
+    return Edit(op="append", id=rid, body=line, reason="r", facts=list(facts))
 
 
-def test_well_evidenced_update_to_a_learned_section_applies(home: Path) -> None:
+def _update(rid: str, old: str, new: str, *, status: bool = False) -> Edit:
+    return Edit(op="update", id=rid, body=new, reason="r", facts=["F1"], old=old, status=status)
+
+
+def test_well_evidenced_edits_to_a_learned_section_apply(home: Path) -> None:
     rid = _learned(home).id
-    applied, held = auto_apply([_update(rid)], home, DAYS)
-    assert [e.id for e in applied] == [rid] and held == []
-    assert read_record(rid, home=home).body.endswith("先给结论")
+    applied, held = auto_apply([_append(rid), _update(rid, "用中文回答", "用中文回答, 术语附英文")], home, DAYS)
+    assert [e.id for e in applied] == [rid, rid] and held == []
+    assert read_record(rid, home=home).body == "## 偏好\n\n- 用中文回答, 术语附英文\n- 先给结论"
+    # Still mneva's own section, so a later run may change it again.
+    applied, held = auto_apply([_update(rid, "先给结论", "先给结论, 再展开")], home, DAYS)
+    assert len(applied) == 1 and held == []
 
 
 def test_add_with_two_day_facts_applies(home: Path) -> None:
@@ -126,11 +139,16 @@ def test_add_with_two_day_facts_applies(home: Path) -> None:
 @pytest.mark.parametrize(
     ("make", "why"),
     [
-        (lambda h: _update(_learned(h).id, facts=("F2",)), "one day"),
-        (lambda h: _update(_learned(h).id, facts=("F1", "F9")), "one day"),  # F9: dropped, no user quote
-        (lambda h: _update(_learned(h).id, facts=()), "quote"),
-        (lambda h: _update("aaaa000000000001", "## 我是谁\n\n- 产品经理, 也写代码"), "you wrote"),
-        (lambda h: _update(_learned(h).id, "## 偏好\n\n- 用中文回答\n- 我的签证在续"), "never"),
+        (lambda h: _append(_learned(h).id, facts=("F2",)), "one day"),
+        (lambda h: _append(_learned(h).id, facts=("F1", "F9")), "one day"),  # F9: dropped, no user quote
+        (lambda h: _append(_learned(h).id, facts=()), "quote"),
+        (lambda h: _append(_learned(h).id, "- 我的签证在续"), "never"),
+        (lambda h: _append(_learned(h).id, "- " + "长" * PROFILE_LIMIT_CHARS), "no room"),
+        (lambda h: _update(PROJECTS, "**花园日记**", "**菜园日记**"), "you wrote"),
+        # Called progress by the model, but code can tell it is not only that.
+        (lambda h: _update(PROJECTS, "规则: 数据必须和官方一致", "数据大致一致", status=True), "rule"),
+        (lambda h: _update(PROJECTS, "给园丁用的 App。", "", status=True), "delete"),
+        (lambda h: _update(PROJECTS, LONG, "都做完了", status=True), "long"),
         (lambda h: Edit(op="remove", id=_learned(h).id, body=None, reason="r", facts=["F1"]), "remove"),
     ],
 )
@@ -142,19 +160,50 @@ def test_edits_that_miss_a_gate_stay_proposals(home: Path, make, why: str) -> No
     assert {r.id: r.body for r in iter_records(home=home)} == before
 
 
-def test_a_learned_section_edited_by_hand_stays_a_proposal(home: Path) -> None:
+def test_progress_in_a_section_the_user_wrote_updates_and_nothing_else_changes(home: Path) -> None:
+    before = read_record(PROJECTS, home=home)
+    edits = [
+        _update(PROJECTS, "当前阶段: 内测", "当前阶段: 提交应用商店", status=True),
+        _append(PROJECTS, "3. **播客**。当前阶段: 录第一期。"),
+    ]
+    applied, held = auto_apply(edits, home, DAYS)
+    assert len(applied) == 2 and held == []
+    after = read_record(PROJECTS, home=home)
+    assert after.body == before.body.replace("当前阶段: 内测", "当前阶段: 提交应用商店") + "\n3. **播客**。当前阶段: 录第一期。"
+    assert replace(after, body=before.body) == before
+
+
+def test_a_section_the_user_wrote_stays_theirs_after_an_automatic_edit(home: Path) -> None:
+    auto_apply([_append(PROJECTS, "3. **播客**。")], home, DAYS)
+    applied, held = auto_apply([_update(PROJECTS, "**花园日记**", "**菜园日记**")], home, DAYS)
+    assert applied == [] and "you wrote" in held[0].hold
+
+
+def test_a_learned_section_the_user_edited_counts_as_theirs(home: Path) -> None:
     record = _learned(home)
     write_record(replace(record, body=record.body + "\n- 我自己加的"), home=home, overwrite=True)
-    applied, held = auto_apply([_update(record.id)], home, DAYS)
-    assert applied == [] and "edited" in held[0].hold
+    reword = _update(record.id, "我自己加的", "别的")
+    applied, held = auto_apply([reword], home, DAYS)
+    assert applied == [] and "you wrote" in held[0].hold
+    # An added line does not hand the section back to mneva, and neither does its undo.
+    auto_apply([_append(record.id)], home, DAYS)
+    assert auto_apply([reword], home, DAYS)[0] == []
+    undo(home)
+    assert auto_apply([replace(reword, facts=["F3"])], home, {"F3": 2})[0] == []
 
 
-def test_a_learned_section_with_no_stored_hash_stays_a_proposal(home: Path) -> None:
-    old = Record(id="cccc000000000001", scope="profile", lifespan="permanent", tool="mneva-learn",
-                 body="## 工具\n\n- Codex", source="mneva learn")
-    write_record(old, home=home)  # written before this release: no hash on file
-    applied, held = auto_apply([_update(old.id, "## 工具\n\n- Codex\n- Claude Code")], home, DAYS)
-    assert applied == [] and "edited" in held[0].hold
+def test_the_never_list_looks_only_at_what_an_edit_puts_in(home: Path) -> None:
+    write_record(Record(id="cccc000000000001", scope="profile", lifespan="permanent", tool="cli",
+                        body="## 配合\n\n- 填密钥留给我"), home=home)
+    applied, held = auto_apply([_append("cccc000000000001")], home, DAYS)
+    assert len(applied) == 1 and held == []
+
+
+def test_a_full_profile_still_takes_edits_that_do_not_grow_it(home: Path) -> None:
+    write_record(Record(id="cccc000000000001", scope="profile", lifespan="permanent", tool="cli",
+                        body="## 长\n\n" + "长" * PROFILE_LIMIT_CHARS), home=home)
+    applied, held = auto_apply([_update(PROJECTS, "当前阶段: 内测", "当前阶段: 公测", status=True), _append(PROJECTS)], home, DAYS)
+    assert len(applied) == 1 and "no room" in held[0].hold
 
 
 def test_never_list_in_code() -> None:
@@ -174,7 +223,7 @@ def test_undo_restores_every_file_byte_for_byte(home: Path) -> None:
     path = home / "store" / f"{rid}.md"
     before = path.read_bytes()
     add = Edit(op="add", id=None, body="## 工具\n\n- Claude Code", reason="r", facts=["F1"])
-    auto_apply([_update(rid), add], home, DAYS)
+    auto_apply([_append(rid), add], home, DAYS)
     assert len(list(iter_records(home=home))) == 3
 
     lines = undo(home)
@@ -186,7 +235,7 @@ def test_undo_restores_every_file_byte_for_byte(home: Path) -> None:
 
 def test_undo_leaves_a_file_edited_since_the_run_alone(home: Path) -> None:
     record = _learned(home)
-    auto_apply([_update(record.id)], home, DAYS)
+    auto_apply([_append(record.id)], home, DAYS)
     write_record(replace(record, body="## 偏好\n\n- 我改过了"), home=home, overwrite=True)
 
     lines = undo(home)
@@ -196,10 +245,13 @@ def test_undo_leaves_a_file_edited_since_the_run_alone(home: Path) -> None:
 
 def test_an_undone_change_is_not_applied_again_by_itself(home: Path) -> None:
     rid = _learned(home).id
-    auto_apply([_update(rid)], home, DAYS)
+    auto_apply([_append(rid)], home, DAYS)
     undo(home)
-    applied, held = auto_apply([_update(rid, "## 偏好\n\n- 用中文回答\n- 先说结论")], home, DAYS)
+    applied, held = auto_apply([_append(rid, "- 先说结论")], home, DAYS)
     assert applied == [] and "undid" in held[0].hold
+    # Other facts may still change the section: one undo does not freeze it.
+    applied, held = auto_apply([_append(rid, "- 多举例", facts=("F3",))], home, {"F3": 2})
+    assert len(applied) == 1 and held == []
 
 
 def test_snapshots_keep_the_newest_runs(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -209,10 +261,6 @@ def test_snapshots_keep_the_newest_runs(home: Path, monkeypatch: pytest.MonkeyPa
     for n in range(3):
         auto_apply([Edit(op="add", id=None, body=f"## 段 {n}\n\n- x", reason="r", facts=["F1"])], home, DAYS)
     assert len(list((home / learn_apply.SNAPSHOT_DIR).iterdir())) == 2
-
-
-def test_hash_is_of_the_body_read_back() -> None:
-    assert body_hash("a\n") != body_hash("b\n")
 
 
 # --- the whole run, from the command line (14a, 14b, 14c) ------------------
@@ -228,7 +276,7 @@ class TwoDayProvider:
     def complete(self, prompt: str, *, max_tokens: int) -> str:
         if learn_mod.PROFILE_MARKER in prompt:
             fid = prompt.split("=== FACTS ===\n", 1)[1].split("]", 1)[0].lstrip("[")
-            edit = {"op": "update", "id": self.learned_id, "body": "## 偏好\n\n- 用中文回答\n- 先给结论",
+            edit = {"op": "append", "id": self.learned_id, "new": "- 先给结论",
                     "reason": "多次要求先给结论", "facts": [fid]}
             return json.dumps({"edits": [edit]}, ensure_ascii=False)
         return json.dumps({"facts": [{"fact": "wants the conclusion first", "quotes": ["先给结论, 再展开"], "same_as": None}]})
@@ -310,7 +358,7 @@ def test_a_write_failing_partway_still_leaves_what_was_applied_undoable(home: Pa
     monkeypatch.setattr(learn_apply, "_write", flaky)
     add = Edit(op="add", id=None, body="## 工具\n\n- Claude Code", reason="r", facts=["F1"])
     with pytest.raises(OSError):
-        auto_apply([_update(rid), add], home, DAYS)
+        auto_apply([_append(rid), add], home, DAYS)
     monkeypatch.setattr(learn_apply, "_write", real_write)
 
     assert any("restored" in line for line in undo(home))
@@ -322,7 +370,7 @@ def test_undo_goes_on_when_one_file_cannot_be_restored(home: Path) -> None:
 
     rid = _learned(home).id
     add = Edit(op="add", id=None, body="## 工具\n\n- Claude Code", reason="r", facts=["F1"])
-    auto_apply([_update(rid), add], home, DAYS)
+    auto_apply([_append(rid), add], home, DAYS)
     (run,) = list((home / learn_apply.SNAPSHOT_DIR).iterdir())
     (run / f"{rid}.md").unlink()  # e.g. removed by a cleanup tool
 

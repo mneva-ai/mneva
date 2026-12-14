@@ -1,21 +1,26 @@
 """learn_apply.py: write learned edits to the profile, by themselves when safe, with undo.
 
 Ordinary users do not open a review list, so a profile that waits for them
-stops updating (2026-12-09 decision). An edit applies by itself only when:
+stops updating (2026-12-09 decision). An edit changes one passage (``update``),
+adds lines to a section (``append``), or adds or removes a whole section; the
+rest of a section stays as it was, character for character, because code puts
+the passage in and not the model. An edit applies by itself only when:
 
-1. it adds a section, or updates a section mneva learned (``source: mneva
-   learn``) whose body still matches the hash stored when learn last wrote it.
-   A section the user wrote or edited is never replaced by itself: an update
-   replaces the whole body and would overwrite their words;
+1. it leaves what the user wrote alone, except for progress: in a section they
+   wrote or edited, it may add lines or replace one short passage that says
+   where things stand now (2026-12-13 decision). Whether a passage is progress
+   is the model's call, which code cannot verify, so code bounds what a wrong
+   call can do: no long passage, none that states a rule, no deletion;
 2. every fact behind it has user quotes on at least two different days
    (learn_evidence.py);
-3. its text passes the never-list, checked here in code and not only in the
-   prompt;
-4. it is not a ``remove``.
+3. the text it puts in passes the never-list, checked here in code and not only
+   in the prompt;
+4. the profile still fits a chat with it;
+5. it is not a ``remove``.
 
 Anything else stays a proposal. Each auto-apply first copies the files it will
 change to ``snapshots/<run>/``; ``undo`` restores them unless the user has
-edited a file since, and the edits it undid never apply by themselves again.
+edited a file since, and the facts behind it never apply by themselves again.
 Spec: .claude/specs/p1-web-users.spec.md, "Auto-apply with undo".
 """
 from __future__ import annotations
@@ -32,15 +37,30 @@ from typing import Any
 
 from mneva.brief import PROFILE_SCOPE
 from mneva.indexer import Indexer
-from mneva.store import Record, forget_record, make_record_id, read_record, write_record
+from mneva.store import (
+    Record,
+    forget_record,
+    iter_records,
+    make_record_id,
+    read_record,
+    write_record,
+)
 from mneva.vault import mirror_if_configured
 
-# Bookkeeping, not memory: {"written": {id: body hash}, "undone_records": [...], "undone_facts": [...]}.
+# Bookkeeping, not memory: {"written": {id: body hash}, "undone_facts": [...]}.
 WRITTEN_FILE = "learn-written.json"
 SNAPSHOT_DIR = "snapshots"
 KEEP_SNAPSHOTS = 20
 LEARN_SOURCE = "mneva learn"
 MIN_DAYS = 2
+# The brief packs whole sections into 4,000 characters, header included, and
+# leaves out what does not fit. Growing past that would drop a section from
+# every chat, so automatic edits stop short of it.
+PROFILE_LIMIT_CHARS = 3600
+# A longer passage in the user's own section says more than where things stand.
+MAX_PROGRESS_CHARS = 200
+_RULE_WORDS = re.compile(
+    r"规则|必须|务必|不要|不得|不许|禁止|\b(rules?|always|never|must|do not|don't)\b", re.I)
 
 # What the prompt already forbids, checked again on the final text. A hit only
 # keeps the edit as a proposal, so the list errs wide. "Other people" cannot be
@@ -66,15 +86,38 @@ _NEVER_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 @dataclass(frozen=True, slots=True)
 class Edit:
-    op: str
+    op: str  # update, append, add or remove
     id: str | None
-    body: str | None
+    body: str | None  # the text the edit puts in
     reason: str
     # Ids of the evidence facts behind it (learn_evidence.Ledger). Defaults keep
     # proposals saved before auto-apply readable.
     facts: list[str] = field(default_factory=list)
     # Why it was not applied by itself; empty for edits that were.
     hold: str = ""
+    # update: the passage *body* replaces. Empty in proposals saved by 0.11.x,
+    # where body is the whole section; those only apply when the user accepts.
+    old: str = ""
+    # update: the model says *old* is progress, not a rule or who the user is.
+    status: bool = False
+
+
+def _headings(body: str) -> int:
+    return sum(line.startswith("## ") for line in body.splitlines())
+
+
+def edited_body(edit: Edit, body: str) -> str | None:
+    """*body* with an update or append in it, or None when the edit does not fit it."""
+    if edit.op == "append":
+        new = f"{body.rstrip()}\n{edit.body}"
+    elif not edit.old:
+        return edit.body
+    elif body.count(edit.old) == 1:
+        new = body.replace(edit.old, edit.body or "")
+    else:
+        return None
+    # One `## ` heading per section is how `mneva profile` tells them apart.
+    return new if _headings(new) == _headings(body) else None
 
 
 def body_hash(body: str) -> str:
@@ -104,7 +147,6 @@ def _load_book(home: Path) -> dict[str, Any]:
     book = raw if isinstance(raw, dict) else {}
     return {
         "written": book.get("written") if isinstance(book.get("written"), dict) else {},
-        "undone_records": list(book.get("undone_records") or []),
         "undone_facts": list(book.get("undone_facts") or []),
     }
 
@@ -113,12 +155,18 @@ def _save_book(home: Path, book: dict[str, Any]) -> None:
     (home / WRITTEN_FILE).write_text(json.dumps(book, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def _is_learned(record: Record, book: dict[str, Any]) -> bool:
+    """Whether mneva wrote this section and nobody edited it since."""
+    return record.source == LEARN_SOURCE and book["written"].get(record.id) == body_hash(record.body)
+
+
 def _store_path(home: Path, record_id: str) -> Path:
     return home / "store" / f"{record_id}.md"
 
 
 def _write(edit: Edit, home: Path, idx: Indexer, book: dict[str, Any]) -> tuple[str, str | None]:
     """Apply one edit; returns (line for the user, id of the record written or None)."""
+    learned = True
     if edit.op == "add" and edit.body:
         record = Record(
             id=make_record_id(PROFILE_SCOPE, edit.body),
@@ -141,14 +189,21 @@ def _write(edit: Edit, home: Path, idx: Indexer, book: dict[str, Any]) -> tuple[
         return f"removed {edit.id}", None
     else:
         try:
-            # Same id: the brief, the index and the vault all key on it.
-            record = replace(read_record(edit.id, home=home), body=edit.body or "")
+            current = read_record(edit.id, home=home)
         except FileNotFoundError:
             return f"skipped {edit.id}: no longer exists", None
+        body = edited_body(edit, current.body)
+        if body is None:
+            return f"skipped {edit.id}: the text to change is no longer there", None
+        learned = _is_learned(current, book)
+        # Same id: the brief, the index and the vault all key on it.
+        record = replace(current, body=body)
         write_record(record, home=home, overwrite=True)
-    # Hash what a later read returns, not edit.body: the frontmatter round trip
-    # may change the whitespace.
-    book["written"][record.id] = body_hash(read_record(record.id, home=home).body)
+    if learned:
+        # Only then: a section the user wrote or edited stays theirs. Hash what a
+        # later read returns, not the body written: the frontmatter round trip
+        # may change the whitespace.
+        book["written"][record.id] = body_hash(read_record(record.id, home=home).body)
     idx.add(record)
     mirror_if_configured(record, home)
     return f"{'added' if edit.op == 'add' else 'updated'} {record.id}", record.id
@@ -163,8 +218,33 @@ def apply_edits(edits: list[Edit], home: Path) -> list[str]:
     return done
 
 
-def hold_reason(edit: Edit, home: Path, book: dict[str, Any], fact_days: Mapping[str, int]) -> str:
-    """Why *edit* may not apply by itself; empty when every gate passes."""
+def _profile_chars(home: Path) -> int:
+    return sum(len(r.body.strip()) for r in iter_records(home=home)
+               if r.scope == PROFILE_SCOPE and r.lifespan == "permanent")
+
+
+def _growth(edit: Edit) -> int:
+    return len(edit.body or "") - len(edit.old)
+
+
+def _hold_own_words(edit: Edit) -> str:
+    """Why an update to a passage the user wrote has to ask first; empty for plain progress."""
+    if not edit.status or not edit.old:
+        return "you wrote this part, and it is not just progress"
+    if not (edit.body or "").strip():
+        return "it would delete something you wrote"
+    if _RULE_WORDS.search(edit.old):
+        return "the text it replaces states a rule"
+    if len(edit.old) > MAX_PROGRESS_CHARS:
+        return "it would replace a long passage you wrote"
+    return ""
+
+
+def hold_reason(edit: Edit, home: Path, book: dict[str, Any], fact_days: Mapping[str, int], room: int) -> str:
+    """Why *edit* may not apply by itself; empty when every gate passes.
+
+    *room* is how many characters the profile may still grow by.
+    """
     if edit.op == "remove":
         return "it would remove a section"
     if edit.op == "update":
@@ -172,12 +252,8 @@ def hold_reason(edit: Edit, home: Path, book: dict[str, Any], fact_days: Mapping
             current = read_record(edit.id or "", home=home)
         except FileNotFoundError:
             return "the section no longer exists"
-        if current.source != LEARN_SOURCE:
-            return "you wrote this section"
-        if book["written"].get(current.id) != body_hash(current.body):
-            return "the section was edited since mneva wrote it"
-        if current.id in book["undone_records"]:
-            return "you undid a change to this section"
+        if not _is_learned(current, book) and (why := _hold_own_words(edit)):
+            return why
     if not edit.facts:
         return "no quote of yours backs it"
     if any(f in book["undone_facts"] for f in edit.facts):
@@ -187,6 +263,8 @@ def hold_reason(edit: Edit, home: Path, book: dict[str, Any], fact_days: Mapping
     hit = never_hit(edit.body or "")
     if hit:
         return f"it mentions {hit} (never-list)"
+    if _growth(edit) > max(room, 0):
+        return "there is no room left in the profile"
     return ""
 
 
@@ -199,8 +277,11 @@ def auto_apply(edits: list[Edit], home: Path, fact_days: Mapping[str, int]) -> t
     book = _load_book(home)
     applied: list[Edit] = []
     held: list[Edit] = []
+    room = PROFILE_LIMIT_CHARS - _profile_chars(home)
     for edit in edits:
-        why = hold_reason(edit, home, book, fact_days)
+        why = hold_reason(edit, home, book, fact_days, room)
+        if not why:
+            room -= _growth(edit)
         (held if why else applied).append(replace(edit, hold=why))
     if not applied:
         return [], held
@@ -209,7 +290,7 @@ def auto_apply(edits: list[Edit], home: Path, fact_days: Mapping[str, int]) -> t
     snapshot.mkdir(parents=True)
     files: dict[str, dict[str, Any]] = {}
     for edit in applied:
-        if edit.op == "update" and edit.id:
+        if edit.op != "add" and edit.id:
             shutil.copy2(_store_path(home, edit.id), snapshot / f"{edit.id}.md")
     written: list[dict[str, Any]] = []
     try:
@@ -217,7 +298,8 @@ def auto_apply(edits: list[Edit], home: Path, fact_days: Mapping[str, int]) -> t
             for edit in applied:
                 line, rid = _write(edit, home, idx, book)
                 if rid is not None:
-                    files[rid] = {"existed": edit.op == "update", "after": _file_hash(_store_path(home, rid))}
+                    files[rid] = {"existed": edit.op != "add", "learned": _is_learned(read_record(rid, home=home), book),
+                                  "after": _file_hash(_store_path(home, rid))}
                 written.append({**asdict(edit), "record": rid, "line": line})
     finally:
         # Even when a write fails partway, what did reach the store stays undoable.
@@ -263,9 +345,6 @@ def undo(home: Path) -> list[str]:
     lines: list[str] = []
     # Marked first: the user asked to undo this run, so none of it applies by
     # itself again, whatever happens to each file below.
-    for rid in manifest.get("files", {}):
-        if rid not in book["undone_records"]:
-            book["undone_records"].append(rid)
     for edit in manifest.get("edits", []):
         for fid in edit.get("facts") or []:
             if fid not in book["undone_facts"]:
@@ -279,11 +358,14 @@ def undo(home: Path) -> list[str]:
                     continue
                 try:
                     if entry.get("existed"):
-                        shutil.copy2(run / f"{rid}.md", path)
+                        # copyfile, not copy2: the file is newer than the user's
+                        # profile draft again, so `mneva profile` picks it up.
+                        shutil.copyfile(run / f"{rid}.md", path)
                         record = read_record(rid, home=home)
                         idx.add(record)
                         mirror_if_configured(record, home)
-                        book["written"][rid] = body_hash(record.body)
+                        if entry.get("learned", True):  # 0.11.x changed no other kind
+                            book["written"][rid] = body_hash(record.body)
                         lines.append(f"restored {rid}")
                     else:
                         forget_record(rid, home=home)

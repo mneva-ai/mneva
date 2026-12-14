@@ -60,8 +60,8 @@ def setup(tmp_mneva_home: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     merge_reply = json.dumps(
         {
             "edits": [
-                {"op": "update", "id": "aaaa000000000001", "body": "## 我在做的事\n\n- 花园日记 App: 前端重构", "reason": "5 月开始重构前端"},
-                {"op": "add", "body": "## 偏好\n\n- 用中文回答", "reason": "多次要求中文"},
+                {"op": "update", "id": "aaaa000000000001", "old": "数据同步", "new": "前端重构", "status": True, "reason": "5 月开始重构前端"},
+                {"op": "add", "new": "## 偏好\n\n- 用中文回答", "reason": "多次要求中文"},
                 {"op": "remove", "id": "aaaa000000000002", "reason": "已过时"},
             ]
         },
@@ -130,17 +130,34 @@ def test_accept_all_adds_a_profile_record(setup) -> None:
 
 
 def test_invalid_edits_are_dropped() -> None:
-    records = [_record("aaaa000000000001", "## 我是谁\n\n- Nick")]
+    rid = "aaaa000000000001"
+    records = [_record(rid, "## 我是谁\n\n- Nick\n- 住在纽约, 纽约时间")]
     reply = json.dumps(
         {
             "edits": [
-                {"op": "update", "id": "ffff000000000000", "body": "x", "reason": "unknown id"},
-                {"op": "update", "id": "aaaa000000000001", "body": "## 我是谁\n\n- Nick", "reason": "unchanged"},
+                {"op": "update", "id": "ffff000000000000", "old": "Nick", "new": "x", "reason": "unknown id"},
+                {"op": "update", "id": rid, "old": "Nick", "new": "Nick", "reason": "unchanged"},
+                {"op": "update", "id": rid, "old": "Nik", "new": "x", "reason": "not in the section"},
+                {"op": "update", "id": rid, "old": "纽约", "new": "波士顿", "reason": "in it twice"},
+                {"op": "update", "id": rid, "new": "## 我是谁\n\n- x", "reason": "whole section, no passage"},
+                {"op": "update", "id": rid, "old": "## 我是谁", "new": "我是谁", "reason": "loses the heading"},
+                {"op": "append", "id": rid, "new": "- y\n## 新的一节", "reason": "smuggles in a section"},
+                {"op": "append", "id": rid, "new": " ", "reason": "empty"},
                 {"op": "rewrite", "id": "aaaa000000000001", "body": "x", "reason": "bad op"},
-                {"op": "add", "body": "  ", "reason": "empty"},
+                {"op": "add", "new": "  ", "reason": "empty"},
                 {"op": "remove", "id": "aaaa000000000001", "reason": "ok"},
             ]
         }
     )
     edits = propose_edits(FakeProvider(reply), records, ["fact"])
     assert edits == [Edit(op="remove", id="aaaa000000000001", body=None, reason="ok")]
+
+
+def test_a_whole_section_proposal_saved_by_0_11_can_still_be_accepted(setup) -> None:
+    home, _ = setup
+    old = {"op": "update", "id": "aaaa000000000002", "body": "## 当前优先级\n\n- 新的优先级", "reason": "r", "facts": ["F1"], "hold": "h"}
+    (home / learn_mod.PROPOSAL_FILE).write_text(json.dumps({"edits": [old]}, ensure_ascii=False), encoding="utf-8")
+
+    result = CliRunner().invoke(app, ["learn", "--accept", "all"])
+    assert result.exit_code == 0, result.output
+    assert read_record("aaaa000000000002", home=home).body == "## 当前优先级\n\n- 新的优先级"

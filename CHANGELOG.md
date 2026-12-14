@@ -2,6 +2,29 @@
 
 ## [Unreleased]
 
+### Changed
+- **`mneva learn` now keeps a profile you wrote yourself up to date.** Until
+  now it never changed a section you wrote, and `mneva setup` asks you to
+  write them all, so for most people nothing ever updated by itself. Edits now
+  change one passage or add a line instead of rewriting the section, and the
+  rest of the section stays exactly as it was. In the parts you wrote, mneva
+  adds lines and updates progress (a project's current phase, this month's
+  priorities) by itself; it still asks before changing a rule, who you are, or
+  anything else you wrote, and before deleting. The other conditions stay: your
+  own words on two different days, the never-list, a snapshot first, and
+  `mneva learn --undo`. `mneva learn --mode review` makes every edit wait.
+- The never-list now looks only at the text an edit puts in, so a harmless
+  mention in your own text no longer blocks a section for good.
+- Undoing an update no longer freezes the whole section, only the facts behind
+  that update.
+- An edit that would make the profile too long for one chat waits for you.
+  Before, the model shortened your text to make room.
+
+### Fixed
+- `mneva profile` opened your old draft and, on saving, put back text that
+  `mneva learn` had updated since. It now brings those sections into the file
+  first and keeps the previous file as `profile-template.md.bak`.
+
 ## [0.11.1] - 2026-12-13
 
 ### Fixed

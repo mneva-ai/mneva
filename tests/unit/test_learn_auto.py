@@ -32,7 +32,7 @@ class FakeProvider:
     def complete(self, prompt: str, *, max_tokens: int) -> str:
         self.calls += 1
         if learn_mod.PROFILE_MARKER in prompt:
-            edit = {"op": "update", "id": "aaaa000000000001", "body": "## 我在做的事\n\n- 新项目", "reason": "新项目"}
+            edit = {"op": "update", "id": "aaaa000000000001", "old": "旧项目", "new": "新项目", "reason": "新项目"}
             return json.dumps({"edits": [edit]}, ensure_ascii=False)
         return json.dumps({"facts": [{"fact": "开始了新项目", "quotes": ["帮我继续做新项目"], "same_as": None}]}, ensure_ascii=False)
 

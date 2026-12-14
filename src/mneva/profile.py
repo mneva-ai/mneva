@@ -9,13 +9,17 @@ template's hint line counts as empty and is not imported.
 Records made here carry source "profile-file#<heading>". A re-run updates a
 changed section in place (same id), removes the record of a section that was
 emptied, and never touches profile records from `capture`, `learn` or an AI
-tool. The file stays the user's draft, so the next run opens what they wrote.
+tool. The file stays the user's draft, so the next run opens what they wrote,
+plus what changed in those records since they saved it (`mneva learn` updates
+progress by itself): opening the old text would put it back on the next save.
 """
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -79,19 +83,49 @@ _HINTS = {
 }
 
 
-def filled_sections(text: str) -> list[Section]:
-    """Sections the user wrote something in. A repeated heading is kept once
-    per occurrence, numbered, so each still maps to its own record."""
+def _filled(sections: list[Section]) -> Iterator[tuple[int, Section]]:
+    """(position, section) for each one the user wrote something in. A repeated
+    heading is kept once per occurrence, numbered, so each still maps to its
+    own record."""
     seen: dict[str, int] = {}
-    filled: list[Section] = []
-    for section in parse_sections(text)[0]:
+    for position, section in enumerate(sections):
         if not section.heading or not section.text or section.text == _HINTS.get(section.heading):
             continue
         seen[section.heading] = seen.get(section.heading, 0) + 1
         if seen[section.heading] > 1:
             section = replace(section, heading=f"{section.heading} ({seen[section.heading]})")
-        filled.append(section)
-    return filled
+        yield position, section
+
+
+def filled_sections(text: str) -> list[Section]:
+    return [section for _, section in _filled(parse_sections(text)[0])]
+
+
+def refresh_draft(path: Path, home: Path) -> int:
+    """Copy sections whose record changed after *path* was saved into it; return how many.
+
+    A draft saved later than the record wins: the user may have stopped the
+    command before the import. The replaced file is kept next to it as .bak.
+    """
+    saved = path.stat().st_mtime
+    changed = {
+        r.source: r.body
+        for r in iter_records(home=home)
+        if r.scope == PROFILE_SCOPE and r.source and r.source.startswith(SOURCE_PREFIX)
+        and (home / "store" / f"{r.id}.md").stat().st_mtime > saved
+    }
+    sections, preamble = parse_sections(path.read_text(encoding="utf-8-sig"))
+    bodies = [section.body for section in sections]
+    count = 0
+    for position, section in _filled(sections):
+        body = changed.get(SOURCE_PREFIX + section.heading)
+        if body is not None and body != section.body:
+            bodies[position] = body
+            count += 1
+    if count:
+        shutil.copy2(path, path.with_name(f"{path.name}.bak"))
+        path.write_text("\n\n".join(filter(None, [preamble, *bodies])) + "\n", encoding="utf-8")
+    return count
 
 
 def import_sections(sections: list[Section], home: Path) -> ImportResult:
@@ -176,6 +210,8 @@ def profile_command() -> None:
     path = home / PROFILE_TEMPLATE_NAME
     if not path.exists():
         path.write_text(profile_template(), encoding="utf-8")
+    elif count := refresh_draft(path, home):
+        click.echo(f"Updated {count} section(s) in the file with what changed in your profile since you saved it.")
     _edit(path)
     # utf-8-sig: Notepad may save with a byte order mark.
     text = path.read_text(encoding="utf-8-sig")

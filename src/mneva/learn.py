@@ -25,7 +25,7 @@ from mneva import history
 from mneva.brief import PROFILE_SCOPE
 from mneva.config import Config, ConfigError, generate_token, load_config, save_config
 from mneva.distill import chunk_text
-from mneva.learn_apply import Edit, apply_edits, auto_apply, undo
+from mneva.learn_apply import PROFILE_LIMIT_CHARS, Edit, apply_edits, auto_apply, edited_body, undo
 from mneva.learn_evidence import Ledger
 from mneva.paths import ensure_home
 from mneva.providers import Provider, ProviderError, get_provider
@@ -41,11 +41,7 @@ EXTRACT_MODEL = "sonnet"  # many calls over raw prompts
 MERGE_MODEL = "opus"  # one call that decides what the profile says
 _CHUNK_CHARS = 40_000
 _MAX_TOKENS = 8000
-# The brief packs whole records into 4,000 chars and drops what does not fit,
-# so the profile stays well under that.
-PROFILE_BUDGET_CHARS = 3000
 PROFILE_MARKER = "=== PROFILE ==="
-_OPS = ("update", "add", "remove")
 MODES = ("auto", "review")
 # Both steps carry this: the profile is inserted into every chat, in every
 # tool, so what one step lets through the other must still stop.
@@ -81,24 +77,36 @@ Answer with JSON only: {{"facts": [{{"fact": "...", "quotes": ["..."], "same_as"
 _MERGE_PROMPT = """You maintain one person's profile: a few Markdown sections inserted at the start of their AI chats.
 Below are the current sections, each with its id, and facts learned from what the person typed, oldest first.
 
-Propose edits so the profile is accurate as of the newest fact:
-- "update" a section that is out of date or misses something important; give the full new body and keep its heading.
-- "add" a section only for a kind of information no section covers.
+Propose small edits so the profile is accurate as of the newest fact:
+- "update" replaces one passage of a section. "old" is the shortest passage that is out of date, copied from the
+  section character for character, and it must appear there exactly once; "new" is what takes its place. Everything
+  around it stays as it is, so never reword, shorten or repeat text that is still true.
+- "append" puts "new", one line in the style of the lines above it, at the end of a section that misses something
+  important.
+- "add" a whole section only for a kind of information no section covers.
 - "remove" a section only if all of it is obsolete.
+One change per edit. Make separate edits for separate changes, also inside one section.
+Set "status" to true on an update only when "old" does nothing but say where things stand now and goes stale by itself:
+a project's current phase or next step, the order of this month's priorities, the month a list is for. It is false for
+a rule, a preference, a project's name or goal, who the person is, and anything else. When a line holds both, take
+only the progress part as "old".
+
 Newer facts win over older ones and over the current text. Finished or abandoned work leaves "what I am doing".
 Each project there gets one short entry: its goal, current phase and next milestone. No individual tasks, tickets
 or UI changes; they are stale within a week.
 A rule that applies to one project or client goes inside that project's entry, never into a general section.
+A request or permission for one task is not a standing rule: only what the person states as how they always want it is.
 {never} Take such details out if the current text has them.
-Keep the person's language, voice and heading style. Add nothing the facts do not support. Leave sections that need
-no change out of the answer. The whole profile must stay under {budget} characters.
+Keep the person's language, voice and heading style. Add nothing the facts do not support. Leave out what needs no
+change. The profile has {chars} of {limit} characters: keep each "new" about as short as its "old".
 
-Every edit lists in "facts" the ids of all the facts it relies on.
+Every edit lists in "facts" the ids of the facts it relies on, and only those. Do not mix a fact seen on one day with
+others in the same edit.
 
 Answer with JSON only:
-{{"edits": [{{"op": "update" | "add" | "remove", "id": "<section id, for update and remove>",
-"body": "<full Markdown, for update and add>", "reason": "<one short line in the person's language>",
-"facts": ["F3", ...]}}]}}
+{{"edits": [{{"op": "update" | "append" | "add" | "remove", "id": "<section id, except for add>",
+"old": "<for update>", "new": "<the text to put in; for add, the whole section with its ## heading>",
+"status": true | false, "reason": "<one short line in the person's language>", "facts": ["F3", ...]}}]}}
 
 """
 
@@ -154,30 +162,40 @@ def extract_facts(
 def propose_edits(provider: Provider, records: list[Record], facts: list[str]) -> list[Edit]:
     sections = "\n\n".join(f"[{r.id}]\n{r.body.strip()}" for r in records)
     prompt = (
-        _MERGE_PROMPT.format(budget=PROFILE_BUDGET_CHARS, never=_NEVER)
+        _MERGE_PROMPT.format(chars=sum(len(r.body.strip()) for r in records), limit=PROFILE_LIMIT_CHARS, never=_NEVER)
         + f"{PROFILE_MARKER}\n{sections}\n\n=== FACTS ===\n"
         + "\n".join(facts)
     )
     raw_edits = _json_object(provider.complete(prompt, max_tokens=_MAX_TOKENS)).get("edits") or []
-    current = {r.id: r.body.strip() for r in records}
-    edits: list[Edit] = []
-    for raw in raw_edits:
-        if not isinstance(raw, dict) or raw.get("op") not in _OPS:
-            continue
-        op, raw_id, raw_body = raw["op"], raw.get("id"), raw.get("body")
-        rid = raw_id if isinstance(raw_id, str) and raw_id in current else None
-        body = raw_body.strip() if isinstance(raw_body, str) else ""
-        reason = str(raw.get("reason") or "").strip()
-        cited = [f for f in raw.get("facts") or [] if isinstance(f, str)] if isinstance(raw.get("facts"), list) else []
-        if op == "remove":
-            if rid is not None:
-                edits.append(Edit(op=op, id=rid, body=None, reason=reason, facts=cited))
-        elif op == "add":
-            if body:
-                edits.append(Edit(op=op, id=None, body=body, reason=reason, facts=cited))
-        elif rid is not None and body and body != current[rid]:
-            edits.append(Edit(op=op, id=rid, body=body, reason=reason, facts=cited))
+    current = {r.id: r.body for r in records}
+    edits = [e for raw in raw_edits if (e := _parse_edit(raw, current)) is not None]
+    if len(edits) < len(raw_edits):
+        click.echo(f"Dropped {len(raw_edits) - len(edits)} suggested change(s) that did not fit the text of your profile.")
     return edits
+
+
+def _parse_edit(raw: Any, current: dict[str, str]) -> Edit | None:
+    """One edit of the model's answer, or None when it does not fit the *current* sections."""
+    if not isinstance(raw, dict):
+        return None
+    op, rid, old, new = raw.get("op"), raw.get("id"), raw.get("old"), raw.get("new")
+    old, new = old if isinstance(old, str) else "", new if isinstance(new, str) else ""
+    reason = str(raw.get("reason") or "").strip()
+    facts = raw.get("facts")
+    cited = [f for f in facts if isinstance(f, str)] if isinstance(facts, list) else []
+    if op == "add":
+        return Edit(op=op, id=None, body=new.strip(), reason=reason, facts=cited) if new.strip() else None
+    if not isinstance(rid, str) or rid not in current:
+        return None
+    if op == "remove":
+        return Edit(op=op, id=rid, body=None, reason=reason, facts=cited)
+    if op == "append" and new.strip():
+        edit = Edit(op=op, id=rid, body=new.strip(), reason=reason, facts=cited)
+    elif op == "update" and old.strip() and new != old:
+        edit = Edit(op=op, id=rid, body=new, reason=reason, facts=cited, old=old, status=raw.get("status") is True)
+    else:
+        return None
+    return edit if edited_body(edit, current[rid]) is not None else None
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
@@ -226,16 +244,18 @@ def _indent(text: str) -> str:
 def _show(edits: list[Edit], home: Path) -> None:
     click.echo(f"\nProposed changes to your profile ({len(edits)}):")
     for n, edit in enumerate(edits, 1):
-        click.echo(f"\n{n}. {edit.op} {edit.id or ''}  ({edit.reason})")
+        try:
+            section = read_record(edit.id, home=home).body.strip() if edit.id else ""
+        except FileNotFoundError:
+            section = "(record no longer exists)"
+        title = section.splitlines()[0] if section else "new section"
+        click.echo(f"\n{n}. {edit.op}: {title}  ({edit.reason})")
         if edit.hold:
             click.echo(f"   not applied by itself: {edit.hold}")
-        if edit.op != "add" and edit.id:
-            try:
-                click.echo("   now:\n" + _indent(read_record(edit.id, home=home).body))
-            except FileNotFoundError:
-                click.echo("   now: (record no longer exists)")
+        if edit.op in ("update", "remove"):
+            click.echo("   now:\n" + _indent(edit.old or section))
         if edit.body:
-            click.echo("   proposed:\n" + _indent(edit.body))
+            click.echo(("   add:\n" if edit.op == "append" else "   proposed:\n") + _indent(edit.body))
 
 
 def _pick(choice: str, count: int) -> list[int]:
@@ -400,9 +420,12 @@ def new_proposal(
     else:
         applied, held = [], edits
     if applied:
-        click.echo(f"Updated {len(applied)} section(s) of your profile by itself:")
+        click.echo(f"Made {len(applied)} change(s) to your profile by itself:")
         for edit in applied:
             click.echo(f"  {edit.op} {edit.id or 'new section'}: {edit.reason}")
+            if edit.old:
+                click.echo("   was:\n" + _indent(edit.old))
+            click.echo("   now:\n" + _indent(edit.body or "(deleted)"))
         click.echo("New chats get the updated profile. To roll this back: mneva learn --undo")
     proposal = {
         "created": datetime.now(UTC).isoformat(),
