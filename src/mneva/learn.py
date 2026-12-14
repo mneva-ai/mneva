@@ -419,14 +419,6 @@ def new_proposal(
         applied, held = auto_apply(edits, home, ledger.day_counts({f for e in edits for f in e.facts}))
     else:
         applied, held = [], edits
-    if applied:
-        click.echo(f"Made {len(applied)} change(s) to your profile by itself:")
-        for edit in applied:
-            click.echo(f"  {edit.op} {edit.id or 'new section'}: {edit.reason}")
-            if edit.old:
-                click.echo("   was:\n" + _indent(edit.old))
-            click.echo("   now:\n" + _indent(edit.body or "(deleted)"))
-        click.echo("New chats get the updated profile. To roll this back: mneva learn --undo")
     proposal = {
         "created": datetime.now(UTC).isoformat(),
         "prompts": counts,
@@ -435,10 +427,19 @@ def new_proposal(
         "applied": [asdict(e) for e in applied],
         "edits": [asdict(e) for e in held],
     }
+    # Saved before the report below: a failed print must not lose the held edits.
     if held:
         # The newest run replaces an older proposal: its edits were written
         # against an older profile, and its facts are kept in the ledger.
         _write_json(home / PROPOSAL_FILE, proposal)
     elif applied:
         (home / PROPOSAL_FILE).unlink(missing_ok=True)
+    if applied:
+        click.echo(f"Made {len(applied)} change(s) to your profile by itself:")
+        for edit in applied:
+            click.echo(f"  {edit.op} {edit.id or 'new section'}: {edit.reason}")
+            if edit.old:
+                click.echo("   was:\n" + _indent(edit.old))
+            click.echo("   now:\n" + _indent(edit.body or "(deleted)"))
+        click.echo("New chats get the updated profile. To roll this back: mneva learn --undo")
     return proposal

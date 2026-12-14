@@ -112,6 +112,22 @@ def test_maybe_start_launches_one_detached_run(home: Path, monkeypatch: pytest.M
     assert call["env"][learn_auto.OFF_VAR] == "0"
 
 
+def test_the_background_run_can_write_chinese_to_its_log(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # An English Windows gives a redirected child cp1252, which cannot encode Chinese.
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
+    real_popen = subprocess.Popen
+    children: list[subprocess.Popen[bytes]] = []
+
+    def launch(argv: list[str], **kwargs: Any) -> None:
+        children.append(real_popen([argv[0], "-c", "import click; click.echo('\u65b0\u9879\u76ee')"], **kwargs))
+
+    monkeypatch.setattr(learn_auto.subprocess, "Popen", launch)
+    learn_auto.maybe_start(home)
+    (child,) = children
+    assert child.wait(timeout=60) == 0
+    assert (home / learn_auto.LOG_FILE).read_text(encoding="utf-8").strip() == "新项目"
+
+
 def test_maybe_start_never_raises(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     def boom(*args: Any, **kwargs: Any) -> None:
         raise OSError("no")

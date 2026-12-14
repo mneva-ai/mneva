@@ -102,7 +102,9 @@ def maybe_start(home: Path) -> None:
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 cwd=home,
-                env={**os.environ, OFF_VAR: "0"},
+                # The log is UTF-8. On Windows a redirected child would otherwise
+                # print in the system code page and crash on text outside it.
+                env={**os.environ, OFF_VAR: "0", "PYTHONIOENCODING": "utf-8"},
                 **_detached(),
             )
     except Exception:  # noqa: S110 - learning is optional; the server is not

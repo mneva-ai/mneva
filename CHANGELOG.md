@@ -24,6 +24,10 @@
 - `mneva profile` opened your old draft and, on saving, put back text that
   `mneva learn` had updated since. It now brings those sections into the file
   first and keeps the previous file as `profile-template.md.bak`.
+- On Windows, the daily learning run stopped right after changing your profile
+  when the change held text your system's code page cannot write, such as
+  Chinese on an English Windows. The change was safe, but the edits waiting for
+  your review were lost and the log did not show what had changed.
 
 ## [0.11.1] - 2026-12-13
 
