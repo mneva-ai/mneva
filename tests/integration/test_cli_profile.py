@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from click.testing import CliRunner
 
 from mneva import profile, setup
 from mneva.cli import app
+from mneva.learn_apply import Edit, auto_apply, undo
 from mneva.setup import PROFILE_TEMPLATE, PROFILE_TEMPLATE_NAME, PROFILE_TEMPLATE_ZH
 from mneva.store import Record, iter_records, write_record
 
@@ -215,3 +217,48 @@ def test_without_an_editor_variable_it_opens_the_file_and_waits_for_enter(
     assert opened == [tmp_mneva_home / PROFILE_TEMPLATE_NAME]
     assert "press Enter" in result.output
     assert "added 1" in result.output
+
+
+def test_a_learned_update_survives_the_next_mneva_profile_and_so_does_its_undo(
+    tmp_mneva_home: Path, editor: Callable[[str], None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    draft = tmp_mneva_home / PROFILE_TEMPLATE_NAME
+    editor(_filled(who="I teach maths.\nNow: preparing the spring course.", how="\nBe brief.\n\n"))
+    CliRunner().invoke(app, ["profile"])
+    record = next(r for r in _profile_records(tmp_mneva_home) if "maths" in r.body)
+    # As if the user saved the file a day ago.
+    os.utime(draft, (draft.stat().st_mtime - 86400,) * 2)
+    edit = Edit(op="update", id=record.id, body="Now: marking exams.", reason="r", facts=["F1"],
+                old="Now: preparing the spring course.", status=True)
+    assert auto_apply([edit], tmp_mneva_home, {"F1": 2})[1] == []
+    monkeypatch.setattr(profile, "_edit", lambda path: None)
+
+    result = CliRunner().invoke(app, ["profile"])
+
+    assert "unchanged 2" in result.output
+    text = draft.read_text("utf-8")
+    assert "Now: marking exams." in text and "spring course" not in text
+    assert "Current projects, one line each." in text  # hints of empty sections stay
+    assert "\n\nBe brief.\n\n\n" in text  # and so does the user's own spacing
+    assert "spring course" in (tmp_mneva_home / f"{PROFILE_TEMPLATE_NAME}.bak").read_text("utf-8")
+
+    os.utime(draft, (draft.stat().st_mtime - 60,) * 2)
+    undo(tmp_mneva_home)
+    CliRunner().invoke(app, ["profile"])
+    assert "spring course" in _brief() and "marking exams" not in _brief()
+
+
+def test_an_unsaved_draft_newer_than_the_record_is_kept(
+    tmp_mneva_home: Path, editor: Callable[[str], None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    editor(_filled(who="I teach maths."))
+    CliRunner().invoke(app, ["profile"])
+    # Saved in the editor, but the command was stopped before the import.
+    draft = tmp_mneva_home / PROFILE_TEMPLATE_NAME
+    draft.write_text(_filled(who="I teach physics."), encoding="utf-8")
+    os.utime(draft, (draft.stat().st_mtime + 60,) * 2)
+    monkeypatch.setattr(profile, "_edit", lambda path: None)
+
+    CliRunner().invoke(app, ["profile"])
+
+    assert "I teach physics." in _brief()
