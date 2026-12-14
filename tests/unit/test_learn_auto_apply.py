@@ -147,6 +147,7 @@ def test_add_with_two_day_facts_applies(home: Path) -> None:
         (lambda h: _update(PROJECTS, "**花园日记**", "**菜园日记**"), "you wrote"),
         # Called progress by the model, but code can tell it is not only that.
         (lambda h: _update(PROJECTS, "规则: 数据必须和官方一致", "数据大致一致", status=True), "rule"),
+        (lambda h: _update(PROJECTS, "和官方一致", "大致一致", status=True), "rule"),  # half of the rule's sentence
         (lambda h: _update(PROJECTS, "给园丁用的 App。", "", status=True), "delete"),
         (lambda h: _update(PROJECTS, LONG, "都做完了", status=True), "long"),
         (lambda h: Edit(op="remove", id=_learned(h).id, body=None, reason="r", facts=["F1"]), "remove"),

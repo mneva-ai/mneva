@@ -61,6 +61,9 @@ PROFILE_LIMIT_CHARS = 3600
 MAX_PROGRESS_CHARS = 200
 _RULE_WORDS = re.compile(
     r"规则|必须|务必|不要|不得|不许|禁止|\b(rules?|always|never|must|do not|don't)\b", re.I)
+# Latin and full-width . ! ? and line ends. Not semicolons: rules are often
+# listed after one "Rules:" with semicolons between them.
+_SENTENCE_END = re.compile(r"[\u3002\uff01\uff1f!?\n]|\.(?=\s)")
 
 # What the prompt already forbids, checked again on the final text. A hit only
 # keeps the edit as a proposal, so the list errs wide. "Other people" cannot be
@@ -227,14 +230,23 @@ def _growth(edit: Edit) -> int:
     return len(edit.body or "") - len(edit.old)
 
 
-def _hold_own_words(edit: Edit) -> str:
+def _sentences_around(passage: str, body: str) -> str:
+    """*passage* grown to whole sentences of *body*, so half a rule still reads as one."""
+    start = body.find(passage)
+    end = start + len(passage)
+    before = [m.end() for m in _SENTENCE_END.finditer(body) if m.end() <= start]
+    after = [m.start() for m in _SENTENCE_END.finditer(body) if m.start() >= end]
+    return body[before[-1] if before else 0 : after[0] if after else len(body)]
+
+
+def _hold_own_words(edit: Edit, body: str) -> str:
     """Why an update to a passage the user wrote has to ask first; empty for plain progress."""
     if not edit.status or not edit.old:
         return "you wrote this part, and it is not just progress"
     if not (edit.body or "").strip():
         return "it would delete something you wrote"
-    if _RULE_WORDS.search(edit.old):
-        return "the text it replaces states a rule"
+    if _RULE_WORDS.search(_sentences_around(edit.old, body)):
+        return "the text it replaces is part of a rule"
     if len(edit.old) > MAX_PROGRESS_CHARS:
         return "it would replace a long passage you wrote"
     return ""
@@ -252,7 +264,7 @@ def hold_reason(edit: Edit, home: Path, book: dict[str, Any], fact_days: Mapping
             current = read_record(edit.id or "", home=home)
         except FileNotFoundError:
             return "the section no longer exists"
-        if not _is_learned(current, book) and (why := _hold_own_words(edit)):
+        if not _is_learned(current, book) and (why := _hold_own_words(edit, current.body)):
             return why
     if not edit.facts:
         return "no quote of yours backs it"

@@ -16,6 +16,7 @@ progress by itself): opening the old text would put it back on the next save.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -114,17 +115,20 @@ def refresh_draft(path: Path, home: Path) -> int:
         if r.scope == PROFILE_SCOPE and r.source and r.source.startswith(SOURCE_PREFIX)
         and (home / "store" / f"{r.id}.md").stat().st_mtime > saved
     }
-    sections, preamble = parse_sections(path.read_text(encoding="utf-8-sig"))
-    bodies = [section.body for section in sections]
+    text = path.read_text(encoding="utf-8-sig")
+    # The text above the first heading, then each section as it stands in the
+    # file: only the changed ones are replaced, the rest keeps its spacing.
+    chunks = re.split(rf"^(?={_HEADING})", text, flags=re.M)
     count = 0
-    for position, section in _filled(sections):
+    for position, section in _filled(parse_sections(text)[0]):
         body = changed.get(SOURCE_PREFIX + section.heading)
         if body is not None and body != section.body:
-            bodies[position] = body
+            old = chunks[position + 1]
+            chunks[position + 1] = body.rstrip() + old[len(old.rstrip()):]
             count += 1
     if count:
         shutil.copy2(path, path.with_name(f"{path.name}.bak"))
-        path.write_text("\n\n".join(filter(None, [preamble, *bodies])) + "\n", encoding="utf-8")
+        path.write_text("".join(chunks), encoding="utf-8")
     return count
 
 

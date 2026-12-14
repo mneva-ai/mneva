@@ -223,7 +223,7 @@ def test_a_learned_update_survives_the_next_mneva_profile_and_so_does_its_undo(
     tmp_mneva_home: Path, editor: Callable[[str], None], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     draft = tmp_mneva_home / PROFILE_TEMPLATE_NAME
-    editor(_filled(who="I teach maths.\nNow: preparing the spring course.", how="Be brief."))
+    editor(_filled(who="I teach maths.\nNow: preparing the spring course.", how="\nBe brief.\n\n"))
     CliRunner().invoke(app, ["profile"])
     record = next(r for r in _profile_records(tmp_mneva_home) if "maths" in r.body)
     # As if the user saved the file a day ago.
@@ -239,6 +239,7 @@ def test_a_learned_update_survives_the_next_mneva_profile_and_so_does_its_undo(
     text = draft.read_text("utf-8")
     assert "Now: marking exams." in text and "spring course" not in text
     assert "Current projects, one line each." in text  # hints of empty sections stay
+    assert "\n\nBe brief.\n\n\n" in text  # and so does the user's own spacing
     assert "spring course" in (tmp_mneva_home / f"{PROFILE_TEMPLATE_NAME}.bak").read_text("utf-8")
 
     os.utime(draft, (draft.stat().st_mtime - 60,) * 2)
