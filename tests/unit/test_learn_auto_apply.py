@@ -316,6 +316,27 @@ def test_cli_run_applies_by_itself_and_undo_rolls_it_back(cli_home: Path) -> Non
     assert (cli_home / "store" / f"{rid}.md").read_bytes() == before
 
 
+def test_held_edits_are_saved_even_when_the_report_cannot_be_printed(cli_home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    class OneHeld(TwoDayProvider):
+        def complete(self, prompt: str, *, max_tokens: int) -> str:
+            answer = json.loads(super().complete(prompt, max_tokens=max_tokens))
+            if "edits" in answer:
+                answer["edits"].append({**answer["edits"][0], "new": "- 每周汇报", "facts": []})
+            return json.dumps(answer, ensure_ascii=False)
+
+    def ascii_only(message: str = "", **kwargs: object) -> None:
+        message.encode("ascii")
+
+    fake = OneHeld(_learned(cli_home).id)
+    monkeypatch.setattr(learn_mod, "make_providers", lambda backend, **kw: (fake, fake))
+    monkeypatch.setattr(learn_mod.click, "echo", ascii_only)
+    with pytest.raises(UnicodeEncodeError):
+        learn_mod.new_proposal(cli_home, backend="claude-code", from_start=False)
+    saved = json.loads((cli_home / learn_mod.PROPOSAL_FILE).read_text(encoding="utf-8"))
+    assert [e["body"] for e in saved["edits"]] == ["- 每周汇报"]
+    assert [e["body"] for e in saved["applied"]] == ["- 先给结论"]
+
+
 def test_review_mode_applies_nothing_without_an_accept(cli_home: Path) -> None:
     rid = _learned(cli_home).id
     runner = CliRunner()
