@@ -60,12 +60,14 @@ def render_brief(
     preference can say the opposite of the full one. Later, smaller records
     may still fit.
     """
+    # Imported here: mneva.profile imports this module for PROFILE_SCOPE.
+    from mneva.profile import in_file_order
+
     resolved_home = home if home is not None else ensure_home()
-    records = [
-        r
-        for r in iter_records(home=resolved_home)
-        if r.scope == scope and r.lifespan == "permanent"
-    ]
+    records = in_file_order(
+        [r for r in iter_records(home=resolved_home) if r.scope == scope and r.lifespan == "permanent"],
+        resolved_home,
+    )
     if not records:
         return BriefResult(text="")
 

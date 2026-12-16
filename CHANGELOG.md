@@ -28,6 +28,10 @@
   when the change held text your system's code page cannot write, such as
   Chinese on an English Windows. The change was safe, but the edits waiting for
   your review were lost and the log did not show what had changed.
+- Your profile reached AI tools with its sections in random order, so "Who I
+  am" could come fourth. The browser extension, `mneva brief` and the profile
+  Claude Code reads now follow the order of the sections in your profile file;
+  anything mneva learned or captured comes after them.
 
 ## [0.11.1] - 2026-12-13
 

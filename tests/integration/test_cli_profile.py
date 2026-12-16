@@ -10,6 +10,7 @@ from click.testing import CliRunner
 from mneva import profile, setup
 from mneva.cli import app
 from mneva.learn_apply import Edit, auto_apply, undo
+from mneva.replay import render_replay
 from mneva.setup import PROFILE_TEMPLATE, PROFILE_TEMPLATE_NAME, PROFILE_TEMPLATE_ZH
 from mneva.store import Record, iter_records, write_record
 
@@ -262,3 +263,58 @@ def test_an_unsaved_draft_newer_than_the_record_is_kept(
     CliRunner().invoke(app, ["profile"])
 
     assert "I teach physics." in _brief()
+
+
+def _every_section_filled() -> str:
+    """The template with each hint replaced by SECTION-1, SECTION-2, ... in file order."""
+    lines = PROFILE_TEMPLATE.splitlines()
+    hints = [i for i, line in enumerate(lines) if line.strip() and not line.startswith("#")]
+    for n, i in enumerate(hints, start=1):
+        lines[i] = f"SECTION-{n}"
+    return "\n".join(lines) + "\n"
+
+
+def _positions(text: str, markers: list[str]) -> list[int]:
+    return [text.index(m) for m in markers]
+
+
+def test_brief_keeps_the_order_of_the_sections_in_the_file(
+    tmp_mneva_home: Path, editor: Callable[[str], None]
+) -> None:
+    # Record ids are hashes, so store order is random: "Who I am" came out
+    # fourth for a tester on 2026-12-16.
+    editor(_every_section_filled())
+    CliRunner().invoke(app, ["profile"])
+    markers = [f"SECTION-{n}" for n in range(1, 7)]
+
+    brief = _brief()
+
+    assert _positions(brief, markers) == sorted(_positions(brief, markers))
+
+
+def test_records_from_other_tools_follow_the_file_sections(
+    tmp_mneva_home: Path, editor: Callable[[str], None]
+) -> None:
+    write_record(
+        Record(id="0000aaaa", scope="profile", lifespan="permanent", tool="cli",
+               body="I prefer dark mode."),
+        home=tmp_mneva_home,
+    )
+    editor(_filled(who="I teach maths."))
+    CliRunner().invoke(app, ["profile"])
+
+    brief = _brief()
+
+    assert brief.index("I teach maths.") < brief.index("I prefer dark mode.")
+
+
+def test_replay_keeps_the_order_of_the_sections_in_the_file(
+    tmp_mneva_home: Path, editor: Callable[[str], None]
+) -> None:
+    editor(_every_section_filled())
+    CliRunner().invoke(app, ["profile"])
+    markers = [f"SECTION-{n}" for n in range(1, 7)]
+
+    replay = render_replay("generic", scope="profile", home=tmp_mneva_home)
+
+    assert _positions(replay, markers) == sorted(_positions(replay, markers))

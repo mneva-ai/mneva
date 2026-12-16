@@ -102,6 +102,20 @@ def filled_sections(text: str) -> list[Section]:
     return [section for _, section in _filled(parse_sections(text)[0])]
 
 
+def in_file_order(records: list[Record], home: Path) -> list[Record]:
+    """*records* with the profile file's sections first, in the file's order.
+
+    Record ids are hashes, so the store's own order is random. Records the
+    file does not hold (learned, captured) follow in their old order.
+    """
+    try:
+        text = (home / PROFILE_TEMPLATE_NAME).read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        return records
+    rank = {SOURCE_PREFIX + s.heading: i for i, s in enumerate(filled_sections(text))}
+    return sorted(records, key=lambda r: rank.get(r.source or "", len(rank)))
+
+
 def refresh_draft(path: Path, home: Path) -> int:
     """Copy sections whose record changed after *path* was saved into it; return how many.
 

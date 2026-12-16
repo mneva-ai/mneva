@@ -5,6 +5,7 @@ import importlib.resources
 from pathlib import Path
 
 from mneva.paths import ensure_home
+from mneva.profile import in_file_order
 from mneva.store import iter_records
 
 # Maps tool identifier -> template filename inside mneva/templates/
@@ -61,13 +62,13 @@ def render_replay(
     # Collect permanent records, optionally filtered by scope
     # Same repo-OR-NULL rule as Indexer.search: a memory with no repo belongs
     # to every context, and only memories owned by a *different* repo are cut.
-    records = [
+    records = in_file_order([
         r
         for r in iter_records(home=resolved_home)
         if r.lifespan == "permanent"
         and (scope is None or r.scope == scope)
         and (repo is None or r.repo is None or r.repo == repo)
-    ]
+    ], resolved_home)
 
     parts: list[str] = [template_body.rstrip()]
     parts.append("\n\n## Captured records\n")
