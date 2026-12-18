@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-18
+
 ### Added
 - **mneva as a Claude plugin.** In Claude Code:
   `/plugin install mneva --marketplace mneva-ai/mneva`. It starts mneva's

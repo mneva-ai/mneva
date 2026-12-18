@@ -402,7 +402,8 @@
         "Chat upload: the skill explains where memory works and invents nothing",
         "Portal Validate shows no Block before any submission"
       ],
-      "open_decisions": "Launch command (A uvx pinned, B uv run --frozen, C installed mneva-mcp); queue placement vs the extension profile editor; own marketplace before directory; Chat wording"
+      "status_2026_12_18_release": "Merged PR #68 (0108933). Founder said follow the recommendations: own marketplace first, a week of dogfooding after 0.12.0, then the founder submits; Chat wording kept; version skew kept and measured. Pin moves to 0.12.0 in the release PR. Left: Chat upload and portal Validate with the founder's login, then submission with the founder's yes. ChatGPT directory: not possible today (public HTTPS server, or local server for approved partners only; skills-only for selected publishers), see spec Out of scope.",
+      "open_decisions": "All six decided on 2026-12-18 (see spec)"
     },
     {
       "id": "p2-skill-export",
