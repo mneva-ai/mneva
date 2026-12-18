@@ -23,7 +23,7 @@ From a terminal: `claude plugin install mneva --marketplace mneva-ai/mneva`. On 
 [uv](https://docs.astral.sh/uv/), the Python tool runner. The plugin starts the mneva server with:
 
 ```
-uvx --from mneva==0.11.1 mneva-mcp
+uvx --from mneva==0.12.0 mneva-mcp
 ```
 
 The first start downloads that exact version of mneva from PyPI (https://pypi.org/project/mneva/) and caches it. That can take longer than Claude Code waits, so the first session may show mneva as failed. Restart Claude Code, or run `/mcp` and reconnect mneva; later starts take a few seconds.
