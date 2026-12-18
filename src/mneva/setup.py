@@ -32,6 +32,8 @@ from mneva.upgrade import UVX, detect_install_method
 SERVER_NAME = "mneva"
 # The Claude plugin's name, in plugins/mneva/.claude-plugin/plugin.json.
 PLUGIN_NAME = "mneva"
+# `claude plugin list --json` scopes of a plugin that is on in every project.
+_EVERY_PROJECT_SCOPES = ("user", "synced")
 PROFILE_TEMPLATE_NAME = "profile-template.md"
 _CLI_TIMEOUT_SECONDS = 60
 CHROME_STORE_URL = "https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe"
@@ -170,8 +172,10 @@ def claude_plugin_id(exe_path: str) -> str | None:
     The plugin (plugins/mneva in the repo) starts its own server, which Claude
     Code names plugin:mneva:mneva and does not merge with the user-scope entry
     setup writes, so with both every mneva tool is listed twice (tested
-    2026-12-18). A plugin enabled for one project only does not count: the
-    other projects still need setup's entry.
+    2026-12-18). Counted: scope "user" (installed from a marketplace) and
+    "synced" (installed or uploaded on claude.ai, which Claude Code lists that
+    way). A plugin enabled for one project only does not count: the other
+    projects still need setup's entry.
     """
     try:
         result = _run([exe_path, "plugin", "list", "--json"])
@@ -186,7 +190,7 @@ def claude_plugin_id(exe_path: str) -> str | None:
         if (
             plugin_id.split("@")[0] == PLUGIN_NAME
             and plugin.get("enabled") is True
-            and plugin.get("scope") == "user"
+            and plugin.get("scope") in _EVERY_PROJECT_SCOPES
         ):
             return plugin_id
     return None

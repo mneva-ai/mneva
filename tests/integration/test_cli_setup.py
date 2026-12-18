@@ -244,17 +244,25 @@ def _claude_calls(agents: FakeAgents, action: str) -> list[list[str]]:
     return [c for c in agents.calls if Path(c[0]).name == "claude" and c[2] == action]
 
 
+@pytest.mark.parametrize(
+    "plugin",
+    [
+        MNEVA_PLUGIN,
+        # Installed or uploaded on claude.ai; seen in a real list on 2026-12-18.
+        {"id": "mneva@synced", "scope": "synced", "enabled": True},
+    ],
+)
 def test_setup_leaves_claude_code_to_the_mneva_plugin(
-    tmp_mneva_home: Path, agents: FakeAgents
+    tmp_mneva_home: Path, agents: FakeAgents, plugin: dict[str, Any]
 ) -> None:
     # Claude Code would otherwise list every mneva tool twice (tested 2026-12-18).
-    agents.plugins = [MNEVA_PLUGIN]
+    agents.plugins = [plugin]
 
     result = CliRunner().invoke(app, ["setup"])
 
     assert result.exit_code == 0, result.output
     assert agents.adds() == ["codex"]
-    assert "Claude Code: uses the mneva plugin (mneva@mneva)" in result.output
+    assert f"Claude Code: uses the mneva plugin ({plugin['id']})" in result.output
 
 
 def test_setup_removes_its_earlier_claude_code_entry_once_the_plugin_is_there(
