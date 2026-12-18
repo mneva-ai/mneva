@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "mneva": {
+      "command": "uvx",
+      "args": ["--from", "mneva==0.11.1", "mneva-mcp"],
+      "env": {
+        "MNEVA_MCP_CLIENT": "claude-plugin"
+      }
+    }
+  }
+}

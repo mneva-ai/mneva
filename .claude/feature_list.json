@@ -386,7 +386,8 @@
     {
       "id": "p1-claude-plugin",
       "priority": "P1",
-      "status": "pending",
+      "status": "in_progress",
+      "status_2026_12_18": "Founder decided: launch command A (uvx pinned), build now (before 0.12.0). Built on branch feat/claude-plugin: marketplace + plugin + skill + README, setup dedupe, uninstall note, tests. Checked with the real CLI in a throwaway CLAUDE_CONFIG_DIR and end to end through claude -p. Open: sandbox criteria 3 and 4, Chat upload (6), portal Validate (7), decisions 3 and 4.",
       "title": "mneva as a Claude plugin: local MCP server plus a skill, own marketplace, then the directory",
       "description": "Founder asked 2026-12-17 for directory listings that give both exposure and zero install for web and phone users. Those conflict (a listing needs one public server, so zero install means a mneva cloud and accounts). Agreed 2026-12-18: build the exposure part that fits the strategy. Claude's platform-support table: a plugin's local MCP server loads in Claude Code and local Cowork and is ignored in Chat (web, desktop chat, mobile); skills load everywhere. Tested 2026-12-18: a plugin server `plugin:mneva:mneva` loads next to the user-scope `mneva` from setup, so tools would appear twice unless setup deduplicates.",
       "context": {

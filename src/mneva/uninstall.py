@@ -22,7 +22,7 @@ import click
 
 from mneva import claude_desktop, native_host
 from mneva.paths import mneva_home
-from mneva.setup import CLAUDE_CODE, CLIENTS, SERVER_NAME, AgentClient, _run
+from mneva.setup import CLAUDE_CODE, CLIENTS, SERVER_NAME, AgentClient, _run, claude_plugin_id
 from mneva.upgrade import PIPX, UV_TOOL, UVX, detect_install_method
 
 PURGE_WORD = "delete"
@@ -131,7 +131,12 @@ def _package_command() -> str:
     return subprocess.list2cmdline([sys.executable, "-m", "pip", "uninstall", "mneva"])
 
 
-def _closing_notes(home: Path, *, purge: bool) -> str:
+def _installed_plugin() -> str | None:
+    exe_path = shutil.which(CLAUDE_CODE.exe)
+    return claude_plugin_id(exe_path) if exe_path else None
+
+
+def _closing_notes(home: Path, *, purge: bool, plugin_id: str | None) -> str:
     notes = f"""
 Still to do by hand:
   1. Remove the mneva extension from your browser: open chrome://extensions
@@ -143,6 +148,10 @@ Still to do by hand:
   4. Remove the mneva program: {_package_command()}
      Your PATH is left as it is: its folder also holds uv and other tools.
 """
+    if plugin_id:
+        # Left to the user: the plugin is part of their Claude Code setup,
+        # installed there by them, like the browser extension above.
+        notes += f"  5. Remove the mneva Claude plugin: claude plugin uninstall {plugin_id}\n"
     if not purge:
         notes += (
             f"\nYour memories are still in {home / 'store'}. "
@@ -177,6 +186,6 @@ def uninstall_command(purge: bool, dry_run: bool) -> None:
     results.append(_remove_extension(dry_run=dry_run))
     if purge:
         results.append(_purge(home, dry_run=dry_run))
-    click.echo(_closing_notes(home, purge=purge))
+    click.echo(_closing_notes(home, purge=purge, plugin_id=_installed_plugin()))
     if not all(results):
         raise click.ClickException("some steps did not finish; see above")

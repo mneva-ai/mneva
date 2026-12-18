@@ -1,0 +1,13 @@
+{
+  "name": "mneva",
+  "displayName": "mneva",
+  "version": "0.11.1",
+  "description": "Your own memory and profile for Claude, kept as Markdown files on your computer. Claude reads your profile at the start of each conversation and remembers what you ask it to. No account, no mneva cloud.",
+  "author": {
+    "name": "mneva"
+  },
+  "homepage": "https://mneva.org",
+  "repository": "https://github.com/mneva-ai/mneva",
+  "license": "AGPL-3.0-only",
+  "keywords": ["memory", "profile", "markdown", "local", "obsidian"]
+}

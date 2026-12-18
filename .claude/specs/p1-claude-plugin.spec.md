@@ -1,6 +1,14 @@
 # p1-claude-plugin: mneva as a Claude plugin
 
-Status: spec only, written 2026-12-18 after the founder agreed ("同意") to the recommendation below. No code written, nothing submitted. Four decisions wait for the founder (see Open decisions).
+Status: spec written 2026-12-18 after the founder agreed ("同意") to the recommendation below. Same day the founder decided Open decision 1 (option A, "1 按建议") and decision 2 (build now, "2 现在做"); built on branch feat/claude-plugin. Decisions 3 and 4 still open. Nothing submitted.
+
+## Build findings (2026-12-18)
+
+- Real `claude` CLI 2.1.352 in a throwaway `CLAUDE_CONFIG_DIR`: `claude plugin marketplace add <repo>` and `claude plugin install mneva@mneva` work; `claude plugin list --json` reports `{"id": "mneva@mneva", "scope": "user", "enabled": true, ...}`; `claude mcp get mneva` sees only the user-scope entry, never the plugin's server. Setup's dedupe uses exactly these.
+- `claude plugin validate --strict` passes; it asked for a one-step install line in the README, added.
+- End to end through `claude -p --plugin-dir` with the real pinned command: server connected, `get_status` answered with client `claude-plugin`.
+- **First start can time out.** uvx installs 56 packages on the first start (29.5 s on the founder's PC, 3.7 s once cached). The first Claude Code session showed the server as failed and Claude Code then skipped it for 15 minutes. README and skill tell the user to restart or reconnect in `/mcp`. Slower networks (mainland China) will hit this more.
+- Until 0.12.0 ships, the pin is 0.11.1, which still has the Windows auto-learn crash fixed by PR #65. Do not announce the plugin before 0.12.0.
 
 ## Problem
 
