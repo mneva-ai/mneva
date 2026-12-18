@@ -384,6 +384,26 @@
       ]
     },
     {
+      "id": "p1-claude-plugin",
+      "priority": "P1",
+      "status": "pending",
+      "title": "mneva as a Claude plugin: local MCP server plus a skill, own marketplace, then the directory",
+      "description": "Founder asked 2026-12-17 for directory listings that give both exposure and zero install for web and phone users. Those conflict (a listing needs one public server, so zero install means a mneva cloud and accounts). Agreed 2026-12-18: build the exposure part that fits the strategy. Claude's platform-support table: a plugin's local MCP server loads in Claude Code and local Cowork and is ignored in Chat (web, desktop chat, mobile); skills load everywhere. Tested 2026-12-18: a plugin server `plugin:mneva:mneva` loads next to the user-scope `mneva` from setup, so tools would appear twice unless setup deduplicates.",
+      "context": {
+        "spec": ".claude/specs/p1-claude-plugin.spec.md",
+        "existing_pattern": "src/mneva/setup.py (CLAUDE_CODE registration), src/mneva/uninstall.py, test_extension_version for version sync",
+        "key_constraints": "Version single source stays __init__.py; plugin.json version and the uvx pin are test-checked copies. Launchers must pin an exact version; running PyPI packages may need Verified status (portal decides). No hooks, no bin/. Submission needs the founder's login and an explicit yes."
+      },
+      "acceptance_criteria": [
+        "claude plugin validate --strict passes for the plugin and the marketplace",
+        "Clean sandbox with uv: install from the marketplace, session shows plugin:mneva:mneva connected, capture writes Markdown",
+        "With mneva setup also run, exactly one mneva server in the session",
+        "Chat upload: the skill explains where memory works and invents nothing",
+        "Portal Validate shows no Block before any submission"
+      ],
+      "open_decisions": "Launch command (A uvx pinned, B uv run --frozen, C installed mneva-mcp); queue placement vs the extension profile editor; own marketplace before directory; Chat wording"
+    },
+    {
       "id": "p2-skill-export",
       "priority": "P2",
       "status": "pending",
