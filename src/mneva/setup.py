@@ -14,6 +14,7 @@ and an existing template is never overwritten.
 from __future__ import annotations
 
 import ctypes
+import json
 import locale
 import os
 import shutil
@@ -29,6 +30,10 @@ from mneva.paths import ensure_home, mneva_home
 from mneva.upgrade import UVX, detect_install_method
 
 SERVER_NAME = "mneva"
+# The Claude plugin's name, in plugins/mneva/.claude-plugin/plugin.json.
+PLUGIN_NAME = "mneva"
+# `claude plugin list --json` scopes of a plugin that is on in every project.
+_EVERY_PROJECT_SCOPES = ("user", "synced")
 PROFILE_TEMPLATE_NAME = "profile-template.md"
 _CLI_TIMEOUT_SECONDS = 60
 CHROME_STORE_URL = "https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe"
@@ -161,6 +166,65 @@ def _run(argv: list[str]) -> subprocess.CompletedProcess[str]:
     )
 
 
+def claude_plugin_id(exe_path: str) -> str | None:
+    """The id of the mneva Claude plugin when it is on for every project, else None.
+
+    The plugin (plugins/mneva in the repo) starts its own server, which Claude
+    Code names plugin:mneva:mneva and does not merge with the user-scope entry
+    setup writes, so with both every mneva tool is listed twice (tested
+    2026-12-18). Counted: scope "user" (installed from a marketplace) and
+    "synced" (installed or uploaded on claude.ai, which Claude Code lists that
+    way). A plugin enabled for one project only does not count: the other
+    projects still need setup's entry.
+    """
+    try:
+        result = _run([exe_path, "plugin", "list", "--json"])
+        plugins = json.loads(result.stdout) if result.returncode == 0 else []
+    except (OSError, subprocess.SubprocessError, ValueError):
+        # Older Claude Code has no plugin commands; register as before.
+        return None
+    for plugin in plugins if isinstance(plugins, list) else []:
+        if not isinstance(plugin, dict):
+            continue
+        plugin_id = str(plugin.get("id", ""))
+        if (
+            plugin_id.split("@")[0] == PLUGIN_NAME
+            and plugin.get("enabled") is True
+            and plugin.get("scope") in _EVERY_PROJECT_SCOPES
+        ):
+            return plugin_id
+    return None
+
+
+def _defer_to_plugin(exe_path: str, plugin_id: str, *, dry_run: bool) -> bool:
+    """Leave Claude Code to the plugin, removing setup's own earlier entry."""
+    label = f"Claude Code: uses the mneva plugin ({plugin_id})"
+    remove = [exe_path, "mcp", "remove", "--scope", "user", SERVER_NAME]
+    try:
+        if _run([exe_path, "mcp", "get", SERVER_NAME]).returncode != 0:
+            click.echo(f"{label}, nothing to add")
+            return True
+        if dry_run:
+            click.echo(f"{label}; would run {subprocess.list2cmdline(remove)}")
+            return True
+        result = _run(remove)
+    except (OSError, subprocess.SubprocessError) as e:
+        click.echo(f"{label}; failed to check for a second mneva entry ({e})")
+        return False
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip() or f"exit status {result.returncode}"
+        click.echo(
+            f"{label}, but a second mneva entry is still there ({detail}). Claude would "
+            "list every mneva tool twice; remove it yourself: claude mcp remove mneva"
+        )
+        return False
+    click.echo(
+        f"{label}; removed the separate mneva entry so its tools are not listed twice. "
+        "If you remove the plugin, run mneva setup again."
+    )
+    return True
+
+
 def _register(client: AgentClient, server: list[str], *, dry_run: bool) -> bool:
     """Register mneva with one client. Returns False only on a failure."""
     # The full path matters on Windows: CreateProcess does not find .cmd
@@ -169,6 +233,8 @@ def _register(client: AgentClient, server: list[str], *, dry_run: bool) -> bool:
     if exe_path is None:
         click.echo(f"{client.label}: not found on PATH, skipped")
         return True
+    if client == CLAUDE_CODE and (plugin_id := claude_plugin_id(exe_path)):
+        return _defer_to_plugin(exe_path, plugin_id, dry_run=dry_run)
     argv = add_argv(client, exe_path, server)
     try:
         # Exit codes, not output text: the CLIs' wording changes by version.

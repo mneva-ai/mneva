@@ -28,6 +28,10 @@ class FakeAgents:
         self.installed = installed
         self.registered = set(registered)
         self.broken = broken
+        # What `claude plugin list --json` prints; None makes it fail, as on
+        # a Claude Code without plugin commands.
+        self.plugins: list[dict[str, Any]] | None = []
+        self.remove_error: str | None = None
         self.calls: list[list[str]] = []
 
     def which(self, name: str) -> str | None:
@@ -37,6 +41,15 @@ class FakeAgents:
         self.calls.append(argv)
         exe = Path(argv[0]).name
         action = argv[2]
+        if argv[1] == "plugin":
+            if self.plugins is None:
+                return subprocess.CompletedProcess(argv, 1, "", "unknown command 'plugin'\n")
+            return subprocess.CompletedProcess(argv, 0, json.dumps(self.plugins), "")
+        if action == "remove":
+            if self.remove_error:
+                return subprocess.CompletedProcess(argv, 1, "", self.remove_error)
+            self.registered.discard(exe)
+            return subprocess.CompletedProcess(argv, 0, "", "")
         if action == "get":
             code = 0 if exe in self.registered else 1
         elif exe in self.broken:
@@ -222,3 +235,94 @@ def test_setup_after_upgrade_refreshes_without_the_first_run_guide(
     # The extension picks up the refreshed copy by itself.
     assert "reloads itself" in result.output
     assert (tmp_mneva_home / "extension" / "content.js").read_text(encoding="utf-8") != "old"
+
+
+MNEVA_PLUGIN = {"id": "mneva@mneva", "scope": "user", "enabled": True}
+
+
+def _claude_calls(agents: FakeAgents, action: str) -> list[list[str]]:
+    return [c for c in agents.calls if Path(c[0]).name == "claude" and c[2] == action]
+
+
+@pytest.mark.parametrize(
+    "plugin",
+    [
+        MNEVA_PLUGIN,
+        # Installed or uploaded on claude.ai; seen in a real list on 2026-12-18.
+        {"id": "mneva@synced", "scope": "synced", "enabled": True},
+    ],
+)
+def test_setup_leaves_claude_code_to_the_mneva_plugin(
+    tmp_mneva_home: Path, agents: FakeAgents, plugin: dict[str, Any]
+) -> None:
+    # Claude Code would otherwise list every mneva tool twice (tested 2026-12-18).
+    agents.plugins = [plugin]
+
+    result = CliRunner().invoke(app, ["setup"])
+
+    assert result.exit_code == 0, result.output
+    assert agents.adds() == ["codex"]
+    assert f"Claude Code: uses the mneva plugin ({plugin['id']})" in result.output
+
+
+def test_setup_removes_its_earlier_claude_code_entry_once_the_plugin_is_there(
+    tmp_mneva_home: Path, agents: FakeAgents
+) -> None:
+    agents.registered.add("claude")
+    agents.plugins = [MNEVA_PLUGIN]
+
+    result = CliRunner().invoke(app, ["setup"])
+
+    assert result.exit_code == 0, result.output
+    assert [c[1:] for c in _claude_calls(agents, "remove")] == [
+        ["mcp", "remove", "--scope", "user", "mneva"]
+    ]
+    assert "removed the separate mneva entry" in result.output
+
+
+def test_setup_dry_run_with_the_plugin_changes_nothing(
+    tmp_mneva_home: Path, agents: FakeAgents
+) -> None:
+    agents.registered.add("claude")
+    agents.plugins = [MNEVA_PLUGIN]
+
+    result = CliRunner().invoke(app, ["setup", "--dry-run"])
+
+    assert result.exit_code == 0, result.output
+    assert _claude_calls(agents, "remove") == []
+    assert "would run" in result.output and "remove --scope user mneva" in result.output
+
+
+def test_setup_reports_a_claude_code_entry_it_cannot_remove(
+    tmp_mneva_home: Path, agents: FakeAgents
+) -> None:
+    agents.registered.add("claude")
+    agents.plugins = [MNEVA_PLUGIN]
+    # mneva sits in another scope (a project's .mcp.json), not the user's.
+    agents.remove_error = "No user-scoped MCP server found with name: mneva\n"
+
+    result = CliRunner().invoke(app, ["setup"])
+
+    assert result.exit_code != 0
+    assert "No user-scoped MCP server" in result.output
+    assert "claude mcp remove mneva" in result.output
+
+
+@pytest.mark.parametrize(
+    "plugins",
+    [
+        None,  # Claude Code without plugin commands
+        [{"id": "mneva@mneva", "scope": "user", "enabled": False}],
+        [{"id": "mneva@mneva", "scope": "project", "enabled": True}],
+        [{"id": "mneva-tools@elsewhere", "scope": "user", "enabled": True}],
+    ],
+)
+def test_setup_registers_claude_code_without_an_enabled_user_plugin(
+    tmp_mneva_home: Path, agents: FakeAgents, plugins: list[dict[str, Any]] | None
+) -> None:
+    agents.plugins = plugins
+
+    result = CliRunner().invoke(app, ["setup"])
+
+    assert result.exit_code == 0, result.output
+    assert agents.adds() == ["claude", "codex"]

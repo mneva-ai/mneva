@@ -93,7 +93,7 @@ Used by gstack `/health`. Dead-code / shell / gbrain dimensions do not apply to 
 
 ## Shipping
 
-Bump `src/mneva/__init__.py`, update `CHANGELOG.md`, PR into `main`. CI (`.github/workflows/ci.yml`) plus `install-verify.yml` must be green. After merge, push tag `vX.Y.Z` from `main`: `.github/workflows/release.yml` checks the tag against `__version__`, builds, and publishes to PyPI by trusted publishing (no token). Then `gh release create` with notes. Manual fallback: `uvx --from "twine>=7" twine upload` (twine 6 rejects metadata 2.5).
+Bump `src/mneva/__init__.py` and the two copies in the Claude plugin (`plugins/mneva/.claude-plugin/plugin.json` version, the `mneva==X.Y.Z` pin in `plugins/mneva/.mcp.json`; `tests/unit/test_claude_plugin.py` fails on a missed one), update `CHANGELOG.md`, PR into `main`. Push the tag right after merge: until PyPI has the new version, the plugin's pin points at nothing. CI (`.github/workflows/ci.yml`) plus `install-verify.yml` must be green. After merge, push tag `vX.Y.Z` from `main`: `.github/workflows/release.yml` checks the tag against `__version__`, builds, and publishes to PyPI by trusted publishing (no token). Then `gh release create` with notes. Manual fallback: `uvx --from "twine>=7" twine upload` (twine 6 rejects metadata 2.5).
 
 ## Common Mistakes to Avoid
 

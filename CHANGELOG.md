@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+- **mneva as a Claude plugin.** In Claude Code:
+  `/plugin install mneva --marketplace mneva-ai/mneva`. It starts mneva's
+  memory server with uv (no separate install of mneva needed) and adds a skill
+  that tells Claude how to use it. The memory works in Claude Code and in
+  Cowork tasks on your computer; on claude.ai and the phone the skill says so
+  plainly and points to the browser extension. The first start downloads mneva
+  and can time out once: restart Claude Code or reconnect mneva in `/mcp`.
+- `mneva setup` sees the plugin and no longer registers a second mneva server
+  in Claude Code (with both, Claude listed every mneva tool twice); an entry it
+  added earlier is removed. `mneva uninstall` names the plugin and the command
+  to remove it.
+
 ### Changed
 - **`mneva learn` now keeps a profile you wrote yourself up to date.** Until
   now it never changed a section you wrote, and `mneva setup` asks you to

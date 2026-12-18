@@ -28,6 +28,8 @@ class FakeAgents:
     def __init__(self, registered: tuple[str, ...] = ("claude", "codex")) -> None:
         self.registered = set(registered)
         self.sticky: set[str] = set()
+        # What `claude plugin list --json` prints.
+        self.plugins: list[dict[str, Any]] = []
         self.calls: list[list[str]] = []
 
     def which(self, name: str) -> str | None:
@@ -36,6 +38,8 @@ class FakeAgents:
     def run(self, argv: list[str], **_: Any) -> subprocess.CompletedProcess[str]:
         self.calls.append(argv)
         exe = Path(argv[0]).name
+        if argv[1] == "plugin":
+            return subprocess.CompletedProcess(argv, 0, json.dumps(self.plugins), "")
         if argv[2] == "get":
             return subprocess.CompletedProcess(argv, 0 if exe in self.registered else 1, "", "")
         if argv[2] == "remove" and exe not in self.sticky:
@@ -204,3 +208,22 @@ def test_dry_run_changes_nothing(
     assert registry
     assert (installed / "extension").is_dir()
     assert f"would delete {installed}" in result.output
+
+
+@pytest.mark.parametrize("args", [["uninstall"], ["uninstall", "--dry-run"]])
+def test_uninstall_names_the_claude_plugin_but_leaves_it_to_the_user(
+    installed: Path, agents: FakeAgents, args: list[str]
+) -> None:
+    agents.plugins = [{"id": "mneva@mneva", "scope": "user", "enabled": True}]
+
+    result = CliRunner().invoke(app, args)
+
+    assert result.exit_code == 0, result.output
+    assert "claude plugin uninstall mneva@mneva" in result.output
+    assert not [c for c in agents.calls if c[1:3] == ["plugin", "uninstall"]]
+
+
+def test_uninstall_without_the_plugin_does_not_mention_it(installed: Path) -> None:
+    result = CliRunner().invoke(app, ["uninstall"])
+
+    assert "claude plugin uninstall" not in result.output

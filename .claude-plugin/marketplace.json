@@ -1,0 +1,13 @@
+{
+  "name": "mneva",
+  "owner": {
+    "name": "mneva"
+  },
+  "plugins": [
+    {
+      "name": "mneva",
+      "source": "./plugins/mneva",
+      "description": "Your own memory and profile for Claude, kept as Markdown files on your computer."
+    }
+  ]
+}
