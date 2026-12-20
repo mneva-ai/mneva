@@ -386,7 +386,7 @@
     {
       "id": "p1-extension-only",
       "priority": "P1",
-      "status": "pending",
+      "status": "in_progress",
       "title": "Web users start with the extension alone: write the profile in the extension, no terminal",
       "description": "Founder decided 2026-12-20. Today a web-only user needs five steps, three in a terminal, because the extension reads the profile only through the native host. The extension gets its own profile page (same six sections as mneva profile), keeps the profile as Markdown text in chrome.storage.local, builds the brief itself when no host is installed, opens the profile page on install, exports Markdown, and hands the profile to mneva 0.13.0 with one click (import_profile, empty store only). Site and README put the extension first for web users.",
       "context": {
@@ -402,7 +402,8 @@
         "mneva 0.13.0 import_profile adds one record per filled section on an empty store and refuses a non-empty one",
         "Sandbox: unpacked extension, no program, logged-out ChatGPT gets the profile"
       ],
-      "open_decisions": "1 settings fill in JS (recommend next version); 2 Chinese install output + PATH warning fix as its own PR (recommend yes); 3 store uploads only after the founder says yes"
+      "open_decisions": "1 settings fill in JS (recommend next version); 2 Chinese install output + PATH warning fix as its own PR (recommend yes); 3 store uploads only after the founder says yes",
+      "status_2026_12_20_build": "Extension 0.6.0 and the host's import_profile built in one PR (one store review instead of two, a deviation from the plan's separate step 3). Site and README stay unchanged until 0.6.0 is live in both stores, because the listed 0.5.1 cannot work without the program. Pin hint is text, not a picture. Browser tests: profile page on install, saved profile reaches a new chat, host wins; the popup import button is covered by the pipe test of import_profile, not by a browser test (the registered host on the dev PC runs main's code)."
     },
     {
       "id": "p1-claude-plugin",

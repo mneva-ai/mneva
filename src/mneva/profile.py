@@ -189,6 +189,29 @@ def import_sections(sections: list[Section], home: Path) -> ImportResult:
     return result
 
 
+def import_from_browser(markdown: str, home: Path | None = None) -> dict[str, object]:
+    """Turn the profile a user wrote in the browser extension into records.
+
+    Only into an empty profile: the two copies are never merged, so a click
+    in the extension can never overwrite what the user has here. The text
+    also becomes the draft `mneva profile` opens, which keeps the sections in
+    the order the user wrote them.
+    """
+    resolved = home if home is not None else ensure_home()
+    sections = filled_sections(markdown)
+    if not sections:
+        return {"ok": False, "error": "bad_request", "message": "The profile to import is empty."}
+    draft = resolved / PROFILE_TEMPLATE_NAME
+    try:
+        drafted = draft.is_file() and bool(filled_sections(draft.read_text(encoding="utf-8-sig")))
+    except (OSError, UnicodeDecodeError):
+        drafted = True
+    if drafted or any(r.scope == PROFILE_SCOPE for r in iter_records(home=resolved)):
+        return {"ok": False, "error": "not_empty", "message": "mneva already has a profile; nothing was changed."}
+    draft.write_text(markdown, encoding="utf-8")
+    return {"ok": True, "added": import_sections(sections, resolved).added}
+
+
 def _launch(path: Path) -> None:
     """Open *path* in a plain text editor without waiting for it."""
     if sys.platform == "win32":

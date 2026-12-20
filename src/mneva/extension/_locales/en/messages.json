@@ -1,15 +1,14 @@
 {
-  "extDescription": {"message": "Start every new AI chat with your own mneva profile, read from your computer."},
+  "extDescription": {"message": "Start every new AI chat with your own profile. Write it in the extension; it stays on your computer."},
   "insertCommand": {"message": "Insert your mneva profile into the focused text field"},
   "statusChecking": {"message": "Checking…"},
   "statusConnected": {
     "message": "Connected to mneva $VERSION$",
     "placeholders": {"version": {"content": "$1", "example": "0.8.0"}}
   },
-  "statusNotInstalled": {"message": "mneva is not installed on this computer yet."},
+  "statusNotInstalled": {"message": "No profile yet: the mneva program is not installed and none is saved in this browser."},
   "statusTooOld": {"message": "mneva on this computer is too old for this extension. In a terminal, run: mneva upgrade"},
   "statusNoReply": {"message": "mneva did not answer. In a terminal, run: mneva setup"},
-  "statusHowTo": {"message": "How to install it"},
   "popupNote": {"message": "New chats on these sites start with your profile. Alt+Shift+M inserts it anywhere else."},
   "siteInserted": {
     "message": "Profile added $WHEN$",
@@ -20,11 +19,8 @@
     "placeholders": {"when": {"content": "$1", "example": "yesterday"}}
   },
   "siteDoubao": {"message": "Doubao"},
-  "startTitle": {"message": "One more step: install mneva"},
-  "startIntro": {"message": "This extension reads your profile from the mneva program on your computer. The program isn't installed yet, so nothing goes into your chats."},
   "startWindows": {"message": "Windows: open PowerShell and paste"},
   "startMacLinux": {"message": "macOS or Linux: open Terminal and paste"},
-  "startThen": {"message": "When it finishes, write your profile with mneva profile, then open a new chat. Your profile will be in the message box."},
   "startHelp": {"message": "Didn't work? See mneva.org"},
   "settingsTitle": {"message": "Account settings, phone apps too"},
   "settingsNote": {"message": "Puts your profile into the site's account settings, which its phone app reads as well. Nothing changes until you click Save on the site."},
@@ -32,5 +28,34 @@
   "settingsCopied": {"message": "Copied. Paste it into the settings field; if an older mneva part is there, replace that part."},
   "settingsNoRoom": {"message": "The settings field is too full for any profile record."},
   "settingsBroken": {"message": "The mneva markers in the settings field are incomplete. Delete the old mneva part there, then try again."},
-  "settingsCopyByHand": {"message": "Copy this text, then paste it into the site's settings field:"}
+  "settingsCopyByHand": {"message": "Copy this text, then paste it into the site's settings field:"},
+  "statusBrowserProfile": {"message": "Using the profile saved in this browser."},
+  "statusNoProfile": {"message": "Write your profile, and new chats on these sites start with it."},
+  "popupEdit": {"message": "Edit profile"},
+  "popupWrite": {"message": "Write your profile"},
+  "popupExport": {"message": "Export as Markdown"},
+  "importNote": {"message": "This browser has a profile, and the mneva program's profile is empty."},
+  "importButton": {"message": "Save it as Markdown files"},
+  "importDone": {
+    "message": "Saved $COUNT$ sections. From now on mneva profile edits them.",
+    "placeholders": {"count": {"content": "$1", "example": "3"}}
+  },
+  "importNotEmpty": {"message": "The mneva program already has a profile, so nothing was changed."},
+  "profileTitle": {"message": "Your profile"},
+  "profileIntro": {"message": "New chats on ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao and Kimi start with what you write here, so the AI knows who you are from the first message. Fill in what you like; empty sections are left out."},
+  "profileHostNote": {"message": "The mneva program is installed on this computer, so your chats get the profile from its Markdown files. To change that profile, run mneva profile in a terminal."},
+  "profileSave": {"message": "Save"},
+  "profileExport": {"message": "Export as Markdown"},
+  "profileSaved": {"message": "Saved. Open a new chat on ChatGPT or Claude: your profile is already in the message box."},
+  "profileSavedEmpty": {"message": "Saved, but every section is empty, so nothing goes into your chats yet."},
+  "profileTooLong": {
+    "message": "Too long to save: keep the profile under $MAX$ characters.",
+    "placeholders": {"max": {"content": "$1", "example": "16000"}}
+  },
+  "profileLocal": {"message": "Saved only in this browser on this computer and never uploaded. Removing the extension deletes it, so use Export as Markdown to keep a copy."},
+  "pinTitle": {"message": "Pin mneva to the toolbar"},
+  "pinSteps": {"message": "Click the puzzle piece icon at the top right of the browser, then the pin next to mneva. Its menu shows whether your profile reached each site, and lets you edit or export it."},
+  "installTitle": {"message": "Use Claude Code or Codex, or want the profile to keep itself current?"},
+  "installIntro": {"message": "Install the mneva program. It keeps your profile as Markdown files on your computer, gives it to Claude Code, Codex and the Claude desktop app, and can update it from what you type there."},
+  "installThen": {"message": "Then click the mneva icon and choose Save it as Markdown files, so you do not write the profile twice."}
 }

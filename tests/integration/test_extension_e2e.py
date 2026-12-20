@@ -242,20 +242,55 @@ def test_missing_chat_box_shows_in_the_popup(browser: Any) -> None:
     assert "Chat box not found" in popup.inner_text("#sites")
 
 
+def _save_browser_profile(context: Any, page: Any, text: str) -> None:
+    page.fill("#section-0", text)
+    page.click("#save")
+    page.wait_for_selector("#result:not([hidden])", timeout=WAIT_MS)
+
+
 @pytest.mark.parametrize("extension_dir", ["unregistered"], indirect=True)
-def test_without_mneva_the_start_page_opens_and_the_popup_says_so(browser: Any) -> None:
-    start = next((p for p in browser.pages if p.url.endswith("/start.html")), None)
-    if start is None:
-        start = browser.wait_for_event("page", timeout=WAIT_MS)
-    start.wait_for_load_state()
-    assert "install mneva" in start.inner_text("h1")
-    assert "irm https://mneva.org/install.ps1 | iex" in start.inner_text("body")
+def test_without_mneva_the_profile_page_opens_and_its_profile_reaches_new_chats(browser: Any) -> None:
+    page = next((p for p in browser.pages if p.url.endswith("/profile.html")), None)
+    if page is None:
+        page = browser.wait_for_event("page", timeout=WAIT_MS)
+    page.wait_for_selector("#section-5", timeout=WAIT_MS)
+    assert page.inner_text("h1") == "Your profile"
+    assert page.inner_text("label[for=section-0]") == "Who I am"
+    assert "irm https://mneva.org/install.ps1 | iex" in page.inner_text("body")
 
     popup = browser.new_page()
     popup.goto(_extension_url(browser, "popup.html"))
-    popup.wait_for_function("() => document.getElementById('status').className === 'bad'", timeout=WAIT_MS)
-    assert "not installed" in popup.inner_text("#status")
-    assert popup.get_attribute("#status a", "href").endswith("/start.html")
+    popup.wait_for_selector("#browser-profile:not([hidden])", timeout=WAIT_MS)
+    assert popup.inner_text("#edit") == "Write your profile"
+    popup.close()
+
+    _save_browser_profile(browser, page, "E2E-PROFILE-browser, written in the extension")
+    assert page.is_visible("#pin")
+
+    text = _composer_text(browser, "https://chatgpt.com/")
+    assert text.count("E2E-PROFILE-browser") == 1
+    assert text.startswith("About me (from my mneva profile).")
+    # Sections left at their hint are not sent.
+    assert "Current priorities" not in text
+
+    popup = browser.new_page()
+    popup.goto(_extension_url(browser, "popup.html"))
+    popup.wait_for_selector("#browser-profile:not([hidden])", timeout=WAIT_MS)
+    assert popup.inner_text("#status") == "Using the profile saved in this browser."
+    assert popup.get_attribute("#status", "class") == ""
+    assert popup.is_visible("#export")
+
+
+def test_the_programs_profile_wins_over_one_saved_in_the_browser(browser: Any) -> None:
+    page = browser.new_page()
+    page.goto(_extension_url(browser, "profile.html"))
+    page.wait_for_selector("#host-note:not([hidden])", timeout=WAIT_MS)
+    _save_browser_profile(browser, page, "E2E-PROFILE-browser")
+
+    text = _composer_text(browser, "https://chatgpt.com/")
+
+    assert text.count("E2E-PROFILE-我") == 1
+    assert "E2E-PROFILE-browser" not in text
 
 
 @pytest.mark.parametrize("extension_dir", ["other-id"], indirect=True)
@@ -267,7 +302,7 @@ def test_extension_the_host_does_not_allow_is_told_to_upgrade(browser: Any) -> N
     popup.wait_for_function("() => document.getElementById('status').className === 'bad'", timeout=WAIT_MS)
 
     assert "mneva upgrade" in popup.inner_text("#status")
-    assert not [p for p in browser.pages if p.url.endswith("/start.html")]
+    assert not [p for p in browser.pages if p.url.endswith("/profile.html")]
 
 
 def _service_worker(context: Any) -> Any:

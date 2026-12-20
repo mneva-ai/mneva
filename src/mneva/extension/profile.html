@@ -1,0 +1,74 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>mneva</title>
+    <!-- Opened by the extension when it is installed without the mneva program,
+         and from the popup. It lives inside the extension, so it loads nothing
+         from the network. Colors from site/DESIGN.md. -->
+    <style>
+      body {
+        font: 16px/1.55 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+        color: #0f1412; background: #f3f4f1; margin: 0;
+      }
+      main { max-width: 720px; margin: 0 auto; padding: 48px 24px 64px; }
+      h1 { font-size: 34px; line-height: 1.15; margin: 0 0 12px; }
+      h2 { font-size: 20px; margin: 0 0 8px; }
+      p { margin: 0 0 14px; }
+      .notice { padding: 10px 12px; border-radius: 8px; background: #dcefe3; color: #0b6b40; }
+      .notice.bad { background: #fbe4e1; color: #b42318; }
+      label { display: block; font-weight: 600; margin: 20px 0 6px; }
+      textarea {
+        display: block; width: 100%; box-sizing: border-box; min-height: 76px; padding: 10px 12px;
+        font: inherit; color: inherit; background: #fff; border: 1px solid #cfd5cc; border-radius: 8px; resize: vertical;
+      }
+      textarea:focus { outline: 2px solid #0e7c4a; outline-offset: 1px; }
+      .buttons { margin: 24px 0 12px; }
+      button {
+        margin: 0 8px 8px 0; padding: 8px 16px; font: inherit; border-radius: 8px; cursor: pointer;
+        border: 1px solid #cfd5cc; background: #fff; color: inherit;
+      }
+      button.primary { background: #0e7c4a; border-color: #0e7c4a; color: #fff; font-weight: 600; }
+      .muted { color: #56605a; }
+      section { margin-top: 28px; padding-top: 20px; border-top: 1px solid #cfd5cc; }
+      .label { font-size: 14px; font-weight: 600; margin: 16px 0 6px; color: #56605a; }
+      code.cmd {
+        display: block; padding: 12px 14px; border-radius: 8px; overflow-x: auto; white-space: nowrap;
+        font: 15px/1.4 ui-monospace, Consolas, monospace; background: #fff; border: 1px solid #cfd5cc;
+        user-select: all;
+      }
+      a { color: #0e7c4a; text-underline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 data-i18n="profileTitle"></h1>
+      <p data-i18n="profileIntro"></p>
+      <p id="host-note" class="notice" data-i18n="profileHostNote" hidden></p>
+      <form id="sections"></form>
+      <div class="buttons">
+        <button id="save" class="primary" data-i18n="profileSave"></button>
+        <button id="export" data-i18n="profileExport"></button>
+      </div>
+      <p id="result" class="notice" hidden></p>
+      <section id="pin" hidden>
+        <h2 data-i18n="pinTitle"></h2>
+        <p data-i18n="pinSteps"></p>
+      </section>
+      <p class="muted" data-i18n="profileLocal"></p>
+      <section>
+        <h2 data-i18n="installTitle"></h2>
+        <p data-i18n="installIntro"></p>
+        <p class="label" data-i18n="startWindows"></p>
+        <code class="cmd">irm https://mneva.org/install.ps1 | iex</code>
+        <p class="label" data-i18n="startMacLinux"></p>
+        <code class="cmd">curl -LsSf https://mneva.org/install.sh | sh</code>
+        <p class="muted" data-i18n="installThen"></p>
+        <p><a id="help" href="https://mneva.org/en/#help" data-i18n="startHelp"></a></p>
+      </section>
+    </main>
+    <script src="brief.js"></script>
+    <script src="profile.js"></script>
+  </body>
+</html>

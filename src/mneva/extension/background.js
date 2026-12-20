@@ -1,7 +1,8 @@
 // Talks to the mneva native host that `mneva setup` registers. The host only
-// renders the profile brief; nothing here touches the network.
+// renders the profile brief; nothing here touches the network. Without the
+// program, the profile saved in this browser stands in (brief.js).
+importScripts("brief.js");
 const HOST = "org.mneva.brief";
-const BRIEF_CHARS = 4000;
 // Lets the reply that carried the new version reach the page first.
 const RELOAD_DELAY_MS = 1000;
 
@@ -36,6 +37,18 @@ async function askHost(message) {
   } catch (error) {
     return hostFailure(error);
   }
+}
+
+// The program wins whenever it answers, even with an empty profile: its
+// Markdown files are the user's profile then. Only when it was never set up
+// does the copy saved in this browser count.
+async function getBrief() {
+  const reply = await askHost({ type: "get_brief", max_chars: BRIEF_CHARS });
+  if (reply.ok) return { ...reply, source: "host" };
+  if (reply.error !== "not_installed") return reply;
+  const { [PROFILE_KEY]: saved } = await chrome.storage.local.get(PROFILE_KEY);
+  const text = saved ? renderBrief(saved.markdown) : "";
+  return text ? { ok: true, text, source: "browser" } : reply;
 }
 
 async function showStatus(reply) {
@@ -168,7 +181,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message && message.type === "get_brief") {
-    askHost({ type: "get_brief", max_chars: BRIEF_CHARS }).then(async (reply) => {
+    getBrief().then(async (reply) => {
       await showStatus(reply);
       sendResponse(reply);
       await reloadIfUpdated(reply);
@@ -177,6 +190,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   if (message && message.type === "ping") {
     askHost({ type: "ping" }).then(sendResponse);
+    return true;
+  }
+  // From the popup, once the program is installed and its profile is empty.
+  if (message && message.type === "import_profile") {
+    askHost({ type: "import_profile", markdown: message.markdown }).then(sendResponse);
     return true;
   }
   return false;
@@ -195,7 +213,7 @@ function insertIntoFocused(text) {
 
 chrome.commands.onCommand.addListener(async (command, tab) => {
   if (command !== "insert-profile" || !tab || tab.id === undefined) return;
-  const reply = await askHost({ type: "get_brief", max_chars: BRIEF_CHARS });
+  const reply = await getBrief();
   await showStatus(reply);
   if (reply.ok) {
     await chrome.scripting.executeScript({
@@ -217,13 +235,13 @@ chrome.runtime.onInstalled.addListener(async ({ reason }) => {
       chrome.scripting.executeScript({ target: { tabId: tab.id }, files: js }).catch(() => {});
     }
   }
-  // Someone who found the extension in a store first has no mneva program
-  // yet. The start page is part of the extension, so this opens nothing on
-  // the network.
+  // Someone who found the extension in a store first has no mneva program,
+  // and needs none to start: the profile page lets them write it here. The
+  // page is part of the extension, so this opens nothing on the network.
   if (reason === "install") {
     const reply = await askHost({ type: "ping" });
     if (!reply.ok && reply.error === "not_installed") {
-      await chrome.tabs.create({ url: chrome.runtime.getURL("start.html") });
+      await chrome.tabs.create({ url: chrome.runtime.getURL("profile.html") });
     }
   }
 });

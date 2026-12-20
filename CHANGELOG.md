@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+### Added
+- **Browser extension 0.6.0: no terminal needed for web users.** Without the
+  mneva program, the extension opens a profile page on install: one field per
+  section, the same six sections as `mneva profile`, in the browser's language.
+  The profile is kept in this browser only (`chrome.storage.local`, never
+  synced) and new chats on ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao and
+  Kimi start with it, built exactly like `mneva brief`. The page and the popup
+  export it as a Markdown file. When the program is installed, its Markdown
+  profile is always used instead, and if that profile is empty the popup
+  offers to save the browser profile as Markdown files (never merged, never
+  automatic). The old start page that sent people to a terminal is gone; the
+  install command is now at the bottom of the profile page for Claude Code,
+  Codex and automatic updates.
+- **`import_profile` native message** for that handoff. It writes only into an
+  empty profile and refuses otherwise.
+
 ## [0.12.0] - 2026-12-18
 
 ### Added

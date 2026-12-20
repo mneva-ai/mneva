@@ -12,6 +12,32 @@ const t = (key, ...subs) => chrome.i18n.getMessage(key, subs);
 
 for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
 
+const openProfilePage = () => chrome.tabs.create({ url: chrome.runtime.getURL("profile.html") });
+
+async function savedProfile() {
+  const { [PROFILE_KEY]: saved } = await chrome.storage.local.get(PROFILE_KEY);
+  return saved && filledSections(saved.markdown).length ? saved.markdown : "";
+}
+
+// The program is installed but its profile is empty, and this browser holds
+// one: offer to turn it into the program's Markdown files. Never automatic,
+// and the program refuses if it has a profile by then.
+async function offerImport(reply) {
+  const markdown = await savedProfile();
+  if (!markdown || !(reply.supports || []).includes("import_profile")) return;
+  const brief = await chrome.runtime.sendMessage({ type: "get_brief" });
+  if (!brief || brief.error !== "no_profile") return;
+  document.getElementById("import").hidden = false;
+  document.getElementById("import-button").addEventListener("click", async (event) => {
+    event.target.disabled = true;
+    const done = await chrome.runtime.sendMessage({ type: "import_profile", markdown });
+    const note = document.getElementById("import-result");
+    if (done && done.ok) note.textContent = t("importDone", String(done.added));
+    else if (done && done.error === "not_empty") note.textContent = t("importNotEmpty");
+    else note.textContent = (done && done.message) || t("statusNoReply");
+  });
+}
+
 async function showStatus() {
   const status = document.getElementById("status");
   const reply = await chrome.runtime.sendMessage({ type: "ping" });
@@ -21,17 +47,27 @@ async function showStatus() {
     // An older mneva program cannot render the settings text; the rest of
     // the popup still works with it.
     if ((reply.supports || []).includes("settings_text")) document.getElementById("settings").hidden = false;
+    await offerImport(reply);
+    return;
+  }
+  if (reply && reply.error === "not_installed") {
+    // No program is needed: the profile saved in this browser is used.
+    const markdown = await savedProfile();
+    status.textContent = t(markdown ? "statusBrowserProfile" : "statusNoProfile");
+    status.className = "";
+    const actions = document.getElementById("browser-profile");
+    actions.hidden = false;
+    const edit = document.getElementById("edit");
+    edit.textContent = t(markdown ? "popupEdit" : "popupWrite");
+    edit.className = markdown ? "" : "primary";
+    edit.addEventListener("click", openProfilePage);
+    const exportButton = document.getElementById("export");
+    exportButton.hidden = !markdown;
+    exportButton.addEventListener("click", () => downloadProfile(markdown));
     return;
   }
   status.textContent = (reply && reply.message) || t("statusNoReply");
   status.className = "bad";
-  if (reply && reply.error === "not_installed") {
-    const link = document.createElement("a");
-    link.href = chrome.runtime.getURL("start.html");
-    link.target = "_blank";
-    link.textContent = t("statusHowTo");
-    status.append(link);
-  }
 }
 
 function ago(at) {
