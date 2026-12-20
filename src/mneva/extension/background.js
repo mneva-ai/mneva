@@ -39,13 +39,16 @@ async function askHost(message) {
   }
 }
 
-// The program wins whenever it answers, even with an empty profile: its
-// Markdown files are the user's profile then. Only when it was never set up
-// does the copy saved in this browser count.
+// The program's profile wins whenever it has one. The copy saved in this
+// browser counts when the program was never set up, and when it was just
+// installed with an empty profile: chats keep their profile until the user
+// saves the browser copy as Markdown files from the popup.
+const USE_BROWSER_PROFILE = ["not_installed", "no_profile"];
+
 async function getBrief() {
   const reply = await askHost({ type: "get_brief", max_chars: BRIEF_CHARS });
   if (reply.ok) return { ...reply, source: "host" };
-  if (reply.error !== "not_installed") return reply;
+  if (!USE_BROWSER_PROFILE.includes(reply.error)) return reply;
   const { [PROFILE_KEY]: saved } = await chrome.storage.local.get(PROFILE_KEY);
   const text = saved ? renderBrief(saved.markdown) : "";
   return text ? { ok: true, text, source: "browser" } : reply;

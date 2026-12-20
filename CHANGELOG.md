@@ -10,9 +10,9 @@
   synced) and new chats on ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao and
   Kimi start with it, built exactly like `mneva brief`. The page and the popup
   export it as a Markdown file. When the program is installed, its Markdown
-  profile is always used instead, and if that profile is empty the popup
-  offers to save the browser profile as Markdown files (never merged, never
-  automatic). The old start page that sent people to a terminal is gone; the
+  profile is used instead. Until that profile has something in it, chats keep
+  the browser profile, and the popup offers to save it as Markdown files
+  (never merged, never automatic). The old start page that sent people to a terminal is gone; the
   install command is now at the bottom of the profile page for Claude Code,
   Codex and automatic updates.
 - **`import_profile` native message** for that handoff. It writes only into an

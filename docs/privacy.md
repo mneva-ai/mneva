@@ -10,7 +10,7 @@ The extension has one purpose: keep your AI profile in sync across AI chat sites
 
 If the mneva program is installed, your profile is a set of Markdown files on your own computer, written and kept by that program. The extension reads it from the program through the browser's native messaging, which only works with a program installed on the same computer.
 
-Without the program (from version 0.6.0), you write the profile on a page inside the extension. It is kept in `chrome.storage.local` in this browser on this computer, is never synced or uploaded, and is deleted when you remove the extension. "Export as Markdown" saves a copy as a file on your computer. If you install the mneva program later, the program's profile is used instead, and the popup offers to save the browser profile as the program's Markdown files; it is handed only to the program on the same computer, and only when you click.
+Without the program (from version 0.6.0), you write the profile on a page inside the extension. It is kept in `chrome.storage.local` in this browser on this computer, is never synced or uploaded, and is deleted when you remove the extension. "Export as Markdown" saves a copy as a file on your computer. If you install the mneva program later, the program's profile is used as soon as it has something in it, and the popup offers to save the browser profile as the program's Markdown files; it is handed only to the program on the same computer, and only when you click.
 
 There is no mneva server and no mneva account. The extension makes no network requests of its own.
 

@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 
 from mneva import native_host
-from mneva.store import Record, write_record
+from mneva.store import Record, forget_record, write_record
 
 pytestmark = [
     pytest.mark.integration,
@@ -279,6 +279,36 @@ def test_without_mneva_the_profile_page_opens_and_its_profile_reaches_new_chats(
     assert popup.inner_text("#status") == "Using the profile saved in this browser."
     assert popup.get_attribute("#status", "class") == ""
     assert popup.is_visible("#export")
+
+
+def test_export_downloads_the_saved_profile(browser: Any) -> None:
+    page = browser.new_page()
+    page.goto(_extension_url(browser, "profile.html"))
+    page.wait_for_selector("#section-5", timeout=WAIT_MS)
+    _save_browser_profile(browser, page, "E2E-PROFILE-export 我")
+    with page.expect_download(timeout=WAIT_MS) as download:
+        page.click("#export")
+
+    assert download.value.suggested_filename == "mneva-profile.md"
+    text = Path(download.value.path()).read_text(encoding="utf-8")
+    assert text.startswith("## Who I am\nE2E-PROFILE-export 我\n\n## What I'm working on")
+
+
+def test_a_just_installed_program_with_no_profile_keeps_the_browser_one(
+    browser: Any, tmp_mneva_home: Path
+) -> None:
+    # The program answers, but its profile is empty: chats must not go blank
+    # before the user saves the browser profile as Markdown files.
+    forget_record("e2e1", home=tmp_mneva_home)
+    page = browser.new_page()
+    page.goto(_extension_url(browser, "profile.html"))
+    page.wait_for_selector("#section-5", timeout=WAIT_MS)
+    _save_browser_profile(browser, page, "E2E-PROFILE-browser")
+    assert page.is_hidden("#host-note")
+
+    text = _composer_text(browser, "https://chatgpt.com/")
+
+    assert text.count("E2E-PROFILE-browser") == 1
 
 
 def test_the_programs_profile_wins_over_one_saved_in_the_browser(browser: Any) -> None:

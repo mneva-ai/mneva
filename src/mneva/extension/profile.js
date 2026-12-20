@@ -46,6 +46,9 @@ async function save() {
   }
   await chrome.storage.local.set({ [PROFILE_KEY]: { markdown, savedAt: Date.now() } });
   showResult(t(filledSections(markdown).length ? "profileSaved" : "profileSavedEmpty"));
+  // A "!" from a chat opened before the first save would otherwise stay
+  // until the next new chat.
+  await chrome.action.setBadgeText({ text: "" });
   document.getElementById("pin").hidden = false;
 }
 
@@ -56,7 +59,7 @@ form.addEventListener("submit", (event) => event.preventDefault());
 (async () => {
   const { [PROFILE_KEY]: saved } = await chrome.storage.local.get(PROFILE_KEY);
   showSections(saved ? saved.markdown : profileTemplate(language));
-  // With the program installed, its Markdown files are the profile.
-  const reply = await chrome.runtime.sendMessage({ type: "ping" });
-  document.getElementById("host-note").hidden = !(reply && reply.ok);
+  // Once the program has a profile, its Markdown files are what chats get.
+  const reply = await chrome.runtime.sendMessage({ type: "get_brief" });
+  document.getElementById("host-note").hidden = !(reply && reply.source === "host");
 })();
