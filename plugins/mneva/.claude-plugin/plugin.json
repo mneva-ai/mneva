@@ -1,7 +1,7 @@
 {
   "name": "mneva",
   "displayName": "mneva",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Your own memory and profile for Claude, kept as Markdown files on your computer. Claude reads your profile at the start of each conversation and remembers what you ask it to. No account, no mneva cloud.",
   "author": {
     "name": "mneva"
