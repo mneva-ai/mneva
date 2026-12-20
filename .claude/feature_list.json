@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-08",
+  "updated_at": "2026-12-20",
   "strategy_ref": "CLAUDE.md -> ## Current Strategy (2026-10-15 amendment); research + plan in docs/market-research-2026-10-15/",
   "strategy_summary": "AMENDED 2026-12-08: OpenAI, Microsoft, NVIDIA and Notion formed the Interoperable Context group (instructions, skills, plugins, docs move between agents via MCP, AGENTS.md, Agent Skills; platform memories carved out). Delivery is becoming shared infrastructure, so mneva is the source of the profile (learned, reviewed, owned as Markdown) rendered to fit each host. Order: beta gates unchanged and ordinary-user ease first (T5 mneva profile, T6 uninstall, store listing, site); then p1-profile-renderers; new adapters lean to Chinese tools; no own protocol. AMENDED 2026-11-28: direct public beta; mneva.org website (Cloudflare Pages, bilingual, own design) is the install entry and serves the install scripts; opening waits for the Edge listing, verified Doubao + new DeepSeek and Kimi adapters, and 0.8.0 on mainland mirrors (spec p1-public-beta, /autoplan go). Reddit outreach and desktop app still out. AMENDED 2026-10-20: target also includes ordinary workers who mainly use web and phone AI apps, including mainland China; their profile must keep itself current with only an occasional accept click (p1-web-users, three releases). Desktop app, landing page and Reddit outreach still out. Validation: founder dogfooding plus one real ordinary user per release. AMENDED 2026-10-15: one personal profile, owned as Markdown, carried across every AI tool a heavy AI user runs (Claude Code, Codex, chat apps, and via their MCPs, video/image tools). Target widened from developers to anyone who works through CLI agents daily. Founder is the target user; validation is dogfooding, not outreach. Markdown-as-truth, no account, reviewable, Obsidian all kept from the 2026-07-31 line.",
   "roadmap_design_ref": "docs/user-research-hn-reddit-2026-05-25.md sections 7-8",
@@ -382,6 +382,27 @@
         "docs/format.md has a mapping section reviewed by the founder",
         "A proposal comment is posted on agentsmd/agents.md#91 with the founder's approval"
       ]
+    },
+    {
+      "id": "p1-extension-only",
+      "priority": "P1",
+      "status": "pending",
+      "title": "Web users start with the extension alone: write the profile in the extension, no terminal",
+      "description": "Founder decided 2026-12-20. Today a web-only user needs five steps, three in a terminal, because the extension reads the profile only through the native host. The extension gets its own profile page (same six sections as mneva profile), keeps the profile as Markdown text in chrome.storage.local, builds the brief itself when no host is installed, opens the profile page on install, exports Markdown, and hands the profile to mneva 0.13.0 with one click (import_profile, empty store only). Site and README put the extension first for web users.",
+      "context": {
+        "spec": ".claude/specs/p1-extension-only.spec.md",
+        "existing_pattern": "src/mneva/extension/background.js askHost/showStatus/onInstalled; src/mneva/brief.py render_brief; src/mneva/profile.py filled_sections/import_sections; src/mneva/setup.py PROFILE_TEMPLATE(_ZH)",
+        "key_constraints": "Host wins whenever it answers; storage.local only, never sync; never auto-merge; JS HEADER, headings and hints must equal the Python ones (unit test); extension version bump; ask the founder before each store upload; evidence from the 2026-12-16 sandbox run (memory web-user-test-2026-12-14)"
+      },
+      "acceptance_criteria": [
+        "No host: install opens the profile page in the browser's language",
+        "Saved profile: new chat on a listed site starts with HEADER plus filled sections, whole sections only, <= 4000 chars",
+        "Host present: brief comes from the host even when a browser profile exists",
+        "Popup shows a neutral status and no ! badge for the browser profile; export downloads the saved Markdown",
+        "mneva 0.13.0 import_profile adds one record per filled section on an empty store and refuses a non-empty one",
+        "Sandbox: unpacked extension, no program, logged-out ChatGPT gets the profile"
+      ],
+      "open_decisions": "1 settings fill in JS (recommend next version); 2 Chinese install output + PATH warning fix as its own PR (recommend yes); 3 store uploads only after the founder says yes"
     },
     {
       "id": "p1-claude-plugin",
