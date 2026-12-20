@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-20
+
 ### Added
 - **Browser extension 0.6.0: no terminal needed for web users.** Without the
   mneva program, the extension opens a profile page on install: one field per
