@@ -26,7 +26,7 @@ async function offerImport(reply) {
   const markdown = await savedProfile();
   if (!markdown || !(reply.supports || []).includes("import_profile")) return;
   const brief = await chrome.runtime.sendMessage({ type: "get_brief" });
-  if (!brief || brief.error !== "no_profile") return;
+  if (!brief || brief.hostError !== "no_profile") return;
   document.getElementById("import").hidden = false;
   document.getElementById("import-button").addEventListener("click", async (event) => {
     event.target.disabled = true;

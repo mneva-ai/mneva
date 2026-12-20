@@ -51,7 +51,8 @@ async function getBrief() {
   if (!USE_BROWSER_PROFILE.includes(reply.error)) return reply;
   const { [PROFILE_KEY]: saved } = await chrome.storage.local.get(PROFILE_KEY);
   const text = saved ? renderBrief(saved.markdown) : "";
-  return text ? { ok: true, text, source: "browser" } : reply;
+  // hostError tells the popup the program is there with an empty profile.
+  return text ? { ok: true, text, source: "browser", hostError: reply.error } : reply;
 }
 
 async function showStatus(reply) {
