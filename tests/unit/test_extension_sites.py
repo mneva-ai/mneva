@@ -67,5 +67,5 @@ def test_every_message_the_extension_uses_exists() -> None:
         used |= set(re.findall(r':\s*"(status\w+)"', text))
     for path in EXTENSION_DIR.glob("*.html"):
         used |= set(re.findall(r'data-i18n="(\w+)"', path.read_text(encoding="utf-8")))
-    assert {"statusNotInstalled", "statusTooOld", "statusConnected", "startTitle"} <= used
+    assert {"statusNotInstalled", "statusTooOld", "statusConnected", "profileTitle", "importDone"} <= used
     assert used <= set(_messages("en")), used - set(_messages("en"))

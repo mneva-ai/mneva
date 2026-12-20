@@ -1,15 +1,14 @@
 {
-  "extDescription": {"message": "每次新开 AI 对话，自动带上你电脑里的 mneva 个人档案。"},
+  "extDescription": {"message": "每次新开 AI 对话，自动带上你的个人档案。档案在扩展里写，只存在你的电脑上。"},
   "insertCommand": {"message": "把 mneva 个人档案插入当前输入框"},
   "statusChecking": {"message": "正在检查…"},
   "statusConnected": {
     "message": "已连接 mneva $VERSION$",
     "placeholders": {"version": {"content": "$1", "example": "0.8.0"}}
   },
-  "statusNotInstalled": {"message": "这台电脑还没有安装 mneva。"},
+  "statusNotInstalled": {"message": "还没有档案：这台电脑没装 mneva 程序，浏览器里也没存档案。"},
   "statusTooOld": {"message": "这台电脑上的 mneva 版本太旧，用不了这个扩展。请在终端里运行：mneva upgrade"},
   "statusNoReply": {"message": "mneva 没有响应。请在终端里运行：mneva setup"},
-  "statusHowTo": {"message": "怎么安装"},
   "popupNote": {"message": "在这些网站新开对话时，输入框里会自动带上你的档案。在其他地方按 Alt+Shift+M 也能插入。"},
   "siteInserted": {
     "message": "$WHEN$放入了档案",
@@ -20,11 +19,8 @@
     "placeholders": {"when": {"content": "$1", "example": "昨天"}}
   },
   "siteDoubao": {"message": "豆包"},
-  "startTitle": {"message": "还差一步：安装 mneva"},
-  "startIntro": {"message": "这个扩展从你电脑上的 mneva 程序读取个人档案。现在还没装这个程序，所以对话里什么也不会出现。"},
   "startWindows": {"message": "Windows：打开 PowerShell，粘贴"},
   "startMacLinux": {"message": "macOS 或 Linux：打开终端，粘贴"},
-  "startThen": {"message": "装好后，用 mneva profile 写下你的档案，再新开一个对话，档案就会出现在输入框里。"},
   "startHelp": {"message": "装不上？去 mneva.org 看看"},
   "settingsTitle": {"message": "写进账号设置，手机 App 也能用"},
   "settingsNote": {"message": "把档案放进网站的账号设置，这个网站的手机 App 也会读到。你在网站上点保存才会生效。"},
@@ -32,5 +28,34 @@
   "settingsCopied": {"message": "已复制。粘贴到设置框里；如果里面已有旧的 mneva 段落，替换掉那一段。"},
   "settingsNoRoom": {"message": "设置框已经快满了，放不下任何一条档案。"},
   "settingsBroken": {"message": "设置框里 mneva 的起止标记不完整。请先在那里删掉旧的 mneva 段落，再试一次。"},
-  "settingsCopyByHand": {"message": "复制下面这段，再粘贴到网站的设置框里："}
+  "settingsCopyByHand": {"message": "复制下面这段，再粘贴到网站的设置框里："},
+  "statusBrowserProfile": {"message": "正在使用存在这个浏览器里的档案。"},
+  "statusNoProfile": {"message": "写好你的档案，在这些网站新开对话时就会自动带上。"},
+  "popupEdit": {"message": "编辑档案"},
+  "popupWrite": {"message": "写档案"},
+  "popupExport": {"message": "导出为 Markdown"},
+  "importNote": {"message": "这个浏览器里有一份档案，mneva 程序里的档案还是空的。"},
+  "importButton": {"message": "存成 Markdown 文件"},
+  "importDone": {
+    "message": "已保存 $COUNT$ 节。以后用 mneva profile 修改。",
+    "placeholders": {"count": {"content": "$1", "example": "3"}}
+  },
+  "importNotEmpty": {"message": "mneva 程序里已经有档案了，所以没有改动。"},
+  "profileTitle": {"message": "你的档案"},
+  "profileIntro": {"message": "在 ChatGPT、Claude、Gemini、Grok、DeepSeek、豆包和 Kimi 新开对话时，会自动带上你在这里写的内容，AI 从第一句话起就知道你是谁。想写哪节就写哪节，空着的不会发出去。"},
+  "profileHostNote": {"message": "这台电脑装了 mneva 程序，对话里用的是它的 Markdown 档案。要改那份档案，请在终端运行 mneva profile。"},
+  "profileSave": {"message": "保存"},
+  "profileExport": {"message": "导出为 Markdown"},
+  "profileSaved": {"message": "已保存。去 ChatGPT 或 Claude 新开一个对话，输入框里已经有你的档案了。"},
+  "profileSavedEmpty": {"message": "已保存，但每节都是空的，所以对话里暂时什么也不会出现。"},
+  "profileTooLong": {
+    "message": "太长了，存不下：档案请控制在 $MAX$ 字以内。",
+    "placeholders": {"max": {"content": "$1", "example": "16000"}}
+  },
+  "profileLocal": {"message": "只存在这台电脑的这个浏览器里，不会上传。卸载扩展会把它一起删掉，所以请用“导出为 Markdown”留一份备份。"},
+  "pinTitle": {"message": "把 mneva 固定到工具栏"},
+  "pinSteps": {"message": "点浏览器右上角的拼图图标，再点 mneva 旁边的图钉。点开 mneva 的菜单，能看到档案有没有发到各个网站，也能编辑或导出档案。"},
+  "installTitle": {"message": "用 Claude Code 或 Codex，或者想让档案自己保持最新？"},
+  "installIntro": {"message": "安装 mneva 程序。它把你的档案存成电脑上的 Markdown 文件，交给 Claude Code、Codex 和 Claude 桌面版，还能根据你在那里输入的内容更新档案。"},
+  "installThen": {"message": "装好后点 mneva 图标，选“存成 Markdown 文件”，档案就不用再写一遍。"}
 }

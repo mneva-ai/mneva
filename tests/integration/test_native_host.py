@@ -53,11 +53,31 @@ def test_ping_and_get_brief_over_a_real_pipe(tmp_mneva_home: Path) -> None:
     assert replies[0]["ok"] is True and replies[0]["version"]
     # A store-updated extension checks this before sending a newer message,
     # so an old host gets "run mneva upgrade" instead of a bare bad_request.
-    assert replies[0]["supports"] == ["ping", "get_brief", "settings_text"]
+    assert replies[0]["supports"] == ["ping", "get_brief", "settings_text", "import_profile"]
     assert replies[1]["ok"] is True
     assert "我说中文。\nSecond line." in replies[1]["text"]
     assert replies[1]["records"] == 1
 
+
+
+def test_import_profile_fills_an_empty_profile_once(tmp_mneva_home: Path) -> None:
+    # A profile written in the extension before the program was installed.
+    markdown = "## 我是谁\n设计师。\n\n## Current priorities\nShip the site.\n"
+
+    replies, code = _talk(
+        tmp_mneva_home,
+        _frame({"type": "import_profile", "markdown": markdown})
+        + _frame({"type": "import_profile", "markdown": "## Who I am\nsomeone else\n"})
+        + _frame({"type": "import_profile", "markdown": 5})
+        + _frame({"type": "get_brief", "max_chars": 4000}),
+    )
+
+    assert code == 0
+    assert replies[0] == {"ok": True, "added": 2}
+    # Never merged: the second copy changes nothing.
+    assert replies[1]["error"] == "not_empty"
+    assert replies[2]["error"] == "bad_request"
+    assert replies[3]["text"].endswith("## 我是谁\n设计师。\n\n## Current priorities\nShip the site.")
 
 def test_settings_text_keeps_the_users_text_and_checks_its_input(tmp_mneva_home: Path) -> None:
     _profile(tmp_mneva_home, "n1", "我说中文。")

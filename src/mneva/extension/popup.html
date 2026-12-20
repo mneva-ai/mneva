@@ -24,11 +24,22 @@
       #settings-result { margin: 8px 0 0; }
       #settings-result.bad { color: #b42318; }
       #settings-result textarea { display: block; width: 100%; height: 90px; margin-top: 6px; box-sizing: border-box; }
+      .actions button { margin: 0 6px 8px 0; padding: 4px 10px; font: inherit; border: 1px solid #cfd5cc; border-radius: 6px; background: #fff; cursor: pointer; }
+      .actions button.primary { background: #0e7c4a; border-color: #0e7c4a; color: #fff; font-weight: 600; }
+      .actions p { margin: 0 0 8px; }
     </style>
   </head>
   <body>
     <h1>mneva</h1>
     <p id="status" data-i18n="statusChecking"></p>
+    <div id="browser-profile" class="actions" hidden>
+      <button id="edit" data-i18n="popupEdit"></button><button id="export" data-i18n="popupExport"></button>
+    </div>
+    <div id="import" class="actions" hidden>
+      <p data-i18n="importNote"></p>
+      <button id="import-button" class="primary" data-i18n="importButton"></button>
+      <p id="import-result"></p>
+    </div>
     <div id="sites"></div>
     <p class="note" data-i18n="popupNote"></p>
     <div id="settings" hidden>
@@ -37,6 +48,7 @@
       <button data-site="chatgpt">ChatGPT</button><button data-site="claude">Claude</button>
       <p id="settings-result"></p>
     </div>
+    <script src="brief.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

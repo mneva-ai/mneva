@@ -1,6 +1,6 @@
 # mneva browser extension: privacy policy
 
-Last updated: 2026-11-29. Applies to the mneva extension for Chrome and Microsoft Edge, version 0.4.0 and later; the account settings section applies from 0.5.0.
+Last updated: 2026-12-20. Applies to the mneva extension for Chrome and Microsoft Edge, version 0.4.0 and later; the account settings section applies from 0.5.0, the profile saved in the browser from 0.6.0.
 
 ## What the extension does
 
@@ -8,14 +8,18 @@ The extension has one purpose: keep your AI profile in sync across AI chat sites
 
 ## Where your profile comes from
 
-Your profile is a set of Markdown files on your own computer, written and kept by the mneva program. The extension reads it from that program through the browser's native messaging, which only works with a program installed on the same computer. There is no mneva server and no mneva account. The extension makes no network requests of its own.
+If the mneva program is installed, your profile is a set of Markdown files on your own computer, written and kept by that program. The extension reads it from the program through the browser's native messaging, which only works with a program installed on the same computer.
+
+Without the program (from version 0.6.0), you write the profile on a page inside the extension. It is kept in `chrome.storage.local` in this browser on this computer, is never synced or uploaded, and is deleted when you remove the extension. "Export as Markdown" saves a copy as a file on your computer. If you install the mneva program later, the program's profile is used as soon as it has something in it, and the popup offers to save the browser profile as the program's Markdown files; it is handed only to the program on the same computer, and only when you click.
+
+There is no mneva server and no mneva account. The extension makes no network requests of its own.
 
 ## What leaves your computer
 
 - **The profile text you send.** Once the profile is in the message box, it is part of your message. If you send that message, the AI site receives it like anything else you type, under that site's own privacy policy. You can edit or delete the text before sending.
 - **Your per-site on/off switches.** The popup lets you turn the extension off for each site. These switches are stored with `chrome.storage.sync`, so if browser sync is on, your browser vendor syncs them between your own browsers. They contain only site names and on/off values.
 
-Nothing else leaves your computer. The popup also shows, for each site, when the profile was last placed there or that the chat box was not found; that note stays in `chrome.storage.local` on this computer and is never synced. The extension does not collect, sell, or share any data, does not track browsing, and contains no analytics or ads.
+Nothing else leaves your computer. A profile you write in the extension stays in `chrome.storage.local` and is never synced. The popup also shows, for each site, when the profile was last placed there or that the chat box was not found; that note stays in `chrome.storage.local` on this computer and is never synced. The extension does not collect, sell, or share any data, does not track browsing, and contains no analytics or ads.
 
 ## What the extension reads on the AI sites
 
@@ -30,13 +34,13 @@ Only when you click ChatGPT or Claude under "Account settings" in the popup: for
 | Permission | Why |
 |---|---|
 | `nativeMessaging` | Read your profile from the mneva program on your computer. |
-| `storage` | Remember your per-site on/off switches, the last result on each site, and avoid repeated reloads after an update. |
+| `storage` | Keep the profile you write in the extension, remember your per-site on/off switches and the last result on each site, and avoid repeated reloads after an update. |
 | `scripting`, `activeTab` | Insert the profile into the focused text field when you press Alt+Shift+M, and start working in AI tabs that were already open when the extension was installed. |
 | Access to the eight AI site addresses | Find the chat input box on those sites only. |
 
-## The install page
+## The profile page
 
-If the mneva program is not installed yet, the extension opens a start page that is part of the extension itself, so nothing is loaded from the network. Its links go to mneva.org only when you click them. mneva.org counts page visits with Cloudflare Web Analytics, which sets no cookies; the mneva program and this extension send nothing to it.
+If the mneva program is not installed yet, the extension opens its profile page, which is part of the extension itself, so nothing is loaded from the network. Its links go to mneva.org only when you click them. mneva.org counts page visits with Cloudflare Web Analytics, which sets no cookies; the mneva program and this extension send nothing to it.
 
 ## Limited Use
 

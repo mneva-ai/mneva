@@ -67,7 +67,7 @@ _MAX_BRIEF_CHARS = 20_000
 # Reported by `ping`. A store install updates the extension but not this
 # host, so the extension checks this list before sending a newer message type
 # and asks the user to run `mneva upgrade` when it is missing.
-SUPPORTED_TYPES = ("ping", "get_brief", "settings_text")
+SUPPORTED_TYPES = ("ping", "get_brief", "settings_text", "import_profile")
 
 
 class _Unrecoverable(Exception):
@@ -157,6 +157,15 @@ def _answer(message: Any) -> dict[str, Any]:
         if not isinstance(current, str) or not isinstance(limit, int) or isinstance(limit, bool):
             return _bad_request("current must be a string and max_chars an integer")
         return settings_text(current, max_chars=min(max(limit, 1), _MAX_BRIEF_CHARS))
+    if kind == "import_profile":
+        markdown = message.get("markdown")
+        if not isinstance(markdown, str):
+            return _bad_request("markdown must be a string")
+        # Imported here: the profile module pulls in click and the indexer,
+        # which every other request would pay for at start-up.
+        from mneva.profile import import_from_browser
+
+        return import_from_browser(markdown)
     return _bad_request(f"unknown request type {kind!r}")
 
 
