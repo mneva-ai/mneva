@@ -48,6 +48,8 @@ Read these three, in order, then start. **Do not pre-explore the codebase.**
 
 **Amended 2026-12-13 (founder left the choice to Claude after a dogfood check; widens 12/09).** The founder's profile is all hand-written, and `mneva setup` tells every user to write theirs, so "never a section the user wrote" meant auto-apply changed nothing. Edits are now passages, not whole sections. In sections the user wrote, learning may by itself add lines and replace one short passage of progress (current phase, next step, this month's priorities); rules, identity and everything else they wrote, long passages and deletions still ask first. Two-day quotes, never-list, snapshot and undo stay. Same spec section.
 
+**Amended 2026-12-20 (founder decided, Rule A question on how to make mneva easiest for every user).** A web-only user may start with the browser extension alone: the profile is written in the extension, kept as Markdown text in `chrome.storage.local` (never `storage.sync`, which would copy it to the user's Google or Microsoft account), and inserted into new chats without the mneva program. This narrows the 10/16 line "reading it through Chrome native messaging": the extension asks the native host first and uses its own copy only when no host is installed. For these users the profile is one click from a Markdown file (export), and once the program is installed the Markdown files win, after a one-click import into an empty store; the two copies are never merged. What extension-only users do not get: learning, account-settings fill, Claude Code and Codex. Spec: `.claude/specs/p1-extension-only.spec.md`.
+
 **Positioning:**
 
 > Your AI memory is your own Markdown files. It follows the repo, goes into git, opens in Obsidian, gets reviewed in a PR. No account, no cloud.
@@ -62,7 +64,7 @@ Read these three, in order, then start. **Do not pre-explore the codebase.**
 
 ## Architecture Rules
 
-1. **Markdown is the source of truth. SQLite is disposable.** Any change that makes the index authoritative, or that loses data when the index is deleted, is wrong. `iter_records()` reads from `~/.mneva/store/*.md`, never from SQLite.
+1. **Markdown is the source of truth. SQLite is disposable.** Any change that makes the index authoritative, or that loses data when the index is deleted, is wrong. `iter_records()` reads from `~/.mneva/store/*.md`, never from SQLite. The one other copy is the extension-only profile in browser storage (2026-12-20): it is used only when no native host answers, exports as Markdown, and gives way to the store once imported.
 2. **Always resolve paths through `paths.py`.** Use `mneva_home()` / `ensure_home()`; both honor `$MNEVA_HOME`. Never hardcode `~/.mneva` — the whole test suite depends on the override.
 3. **`Record.to_dict()` is the single serialization point.** MCP tools and the HTTP API both go through it. Add a field there, not in each caller.
 4. **Providers stay behind `providers/base.py`.** A provider only implements `complete(prompt, *, max_tokens) -> str`. No provider-specific logic leaks into `synth.py` / `distill.py`.
