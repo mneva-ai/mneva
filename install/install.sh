@@ -142,12 +142,12 @@ main() {
     fi
 
     bin=$("$uv" tool dir --bin)
-    # On PATH before the install, so uv does not warn that the folder is
-    # missing (update-shell below adds it for later terminals).
-    case ":$PATH:" in *":$bin:"*) ;; *) PATH="$bin:$PATH"; export PATH ;; esac
 
     msg "Installing mneva (the first time takes a minute or two)..." "正在安装 mneva，第一次大约需要一到两分钟..."
-    "$uv" tool install "$package" </dev/null
+    # The folder on PATH for this one command only, so uv does not warn that
+    # it is missing; update-shell below still sees the real PATH and adds the
+    # folder for later terminals.
+    PATH="$bin:$PATH" "$uv" tool install "$package" </dev/null
 
     setup_ok=1
     "$bin/mneva" setup </dev/null || setup_ok=0
