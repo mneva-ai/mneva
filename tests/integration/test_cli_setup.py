@@ -80,6 +80,8 @@ def agents(monkeypatch: pytest.MonkeyPatch, claude_folder: Path) -> FakeAgents:
         setup.native_host, "register", lambda argv, dry_run=False: "Browser bridge: registered"
     )
     monkeypatch.setattr(setup.claude_desktop, "config_dir", lambda: claude_folder)
+    # Output checks below are in English; the Chinese test sets its own.
+    monkeypatch.setattr(setup, "_system_language", lambda: "en_US")
     return fake
 
 
@@ -207,6 +209,21 @@ def test_setup_writes_the_chinese_template_on_a_chinese_system(
     assert result.exit_code == 0, result.output
     text = (tmp_mneva_home / setup.PROFILE_TEMPLATE_NAME).read_text(encoding="utf-8")
     assert text == setup.PROFILE_TEMPLATE_ZH
+    assert "1. 写你的档案：mneva profile" in result.output  # noqa: RUF001
+    assert "Next steps" not in result.output
+
+
+def test_setup_falls_back_to_english_when_stdout_cannot_print_chinese(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import io
+
+    monkeypatch.setattr(setup, "_system_language", lambda: "zh_CN")
+    monkeypatch.setattr(setup.sys, "stdout", io.TextIOWrapper(io.BytesIO(), encoding="cp1252"))
+
+    text = setup._next_steps(tmp_path / "t.md", tmp_path / "ext")
+
+    assert "Next steps:" in text
 
 
 def test_one_failing_agent_does_not_stop_the_other(

@@ -60,10 +60,23 @@ def test_pages_show_the_mneva_org_commands(built: Path) -> None:
 def test_pages_quote_the_scripts_real_last_line(built: Path) -> None:
     # "Did it work?" quotes the success line; it must change with the scripts.
     line = "mneva is installed. Open a new terminal to use the mneva command."
-    for name in ("install.ps1", "install.sh"):
-        assert line in (REPO / "install" / name).read_text(encoding="utf-8"), name
+    line_zh = "mneva 已经装好。打开一个新的终端窗口，就能使用 mneva 命令。"  # noqa: RUF001
+    ps1 = (REPO / "install" / "install.ps1").read_text(encoding="utf-8")
+    sh = (REPO / "install" / "install.sh").read_text(encoding="utf-8")
+    assert line in ps1 and line in sh
+    # install.ps1 holds its Chinese as \u escapes (see the script).
+    assert line_zh.encode("ascii", "backslashreplace").decode() in ps1
+    assert line_zh in sh
     for page in PAGES:
         assert line in (built / page).read_text(encoding="utf-8"), page
+    assert line_zh in (built / "zh/index.html").read_text(encoding="utf-8")
+
+
+def test_install_ps1_is_ascii() -> None:
+    # Windows PowerShell 5.1 reads a script without a BOM, or one served
+    # without charset=utf-8, as ANSI: any other character would be garbled.
+    text = (REPO / "install" / "install.ps1").read_text(encoding="utf-8")
+    assert text.isascii()
 
 
 def test_pages_send_people_to_the_store_listings(built: Path) -> None:

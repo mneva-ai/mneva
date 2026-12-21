@@ -288,6 +288,19 @@ def _install_extension(*, dry_run: bool) -> Path:
 
 
 def _next_steps(template: Path, extension: Path) -> str:
+    """The first-run guide, in Chinese on a Chinese system (like the template).
+
+    English when stdout cannot encode Chinese, e.g. output redirected to a file
+    on a Chinese-language Windows whose ANSI code page is not Chinese.
+    """
+    if _system_language().lower().startswith("zh"):
+        text = _next_steps_zh(template, extension)
+        try:
+            text.encode(getattr(sys.stdout, "encoding", None) or "utf-8")
+        except UnicodeEncodeError:
+            pass
+        else:
+            return text
     return f"""
 Next steps:
   1. Write your profile: mneva profile
@@ -309,6 +322,27 @@ Next steps:
      open chrome://extensions (Edge: edge://extensions), turn on Developer
      mode, click "Load unpacked" and pick {extension}
 """
+
+
+def _next_steps_zh(template: Path, extension: Path) -> str:
+    return f"""
+下一步：
+  1. 写你的档案：mneva profile
+     它会用文本编辑器打开 {template}。把各节填好，保存，
+     再回到这里按回车，每一节都会存进 mneva。以后想改，再运行一次就行。
+  2. 检查一下：mneva brief
+     不支持 MCP 的工具：运行 mneva brief --copy，再粘贴到那个工具的“关于你”设置里
+     （ChatGPT 加上 --max-chars 1500）。复制之后档案有变化，mneva 会提醒你。
+  3. 重启 Claude Code、Codex 或 Claude 桌面版。mneva 会让它们在每次对话开始时
+     读你的档案；如果哪个没读，就对它说“读一下我的 mneva 档案”。
+  4. 浏览器（网页版 ChatGPT、Claude、Gemini、Grok、DeepSeek、豆包和 Kimi）：
+     从浏览器的商店安装 mneva 扩展。
+     Chrome：{CHROME_STORE_URL}
+     Edge：  {EDGE_STORE_URL}
+     之后新开的对话就会带上你的档案。打不开商店的话，打开 chrome://extensions
+     （Edge 是 edge://extensions），打开“开发者模式”，点“加载已解压的扩展程序”
+     （Edge 叫“加载解压缩的扩展”），选择 {extension}
+"""  # noqa: RUF001 (Chinese full-width punctuation is intended)
 
 
 def _register_browser_bridge(*, dry_run: bool) -> bool:
