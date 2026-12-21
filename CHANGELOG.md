@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Changed
+- **The one-line installers speak Chinese on a Chinese system.** `install.ps1`
+  and `install.sh` print their own messages in Chinese when the display
+  language (Windows) or locale (macOS, Linux) is Chinese, and `mneva setup`
+  prints its "Next steps" guide in Chinese too, the same way it already picked
+  the Chinese profile template.
+
+### Fixed
+- **No more contradictory PATH messages during install.** The installers put
+  mneva's folder on the current window's PATH before installing, so uv no
+  longer warns that it is missing and then reports it is already on PATH; the
+  official uv installer's own PATH advice is no longer shown.
+
 ## [0.13.0] - 2026-12-20
 
 ### Added
