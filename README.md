@@ -10,6 +10,7 @@ Every new AI chat starts from zero, and each app remembers you only inside itsel
 
 ## Contents
 
+- [Only use AI in the browser?](#only-use-ai-in-the-browser)
 - [Install in one line](#install-in-one-line)
 - [After installing](#after-installing)
 - [What works where](#what-works-where)
@@ -21,9 +22,15 @@ Every new AI chat starts from zero, and each app remembers you only inside itsel
 
 ---
 
+## Only use AI in the browser?
+
+Add the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe) or [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd). A page opens where you write your profile, and new chats on ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao and Kimi start with it. Nothing to install in a terminal.
+
+That profile stays in this browser on this computer and is never uploaded. Removing the extension deletes it, so use **Export as Markdown** (in the extension's menu) to keep a copy. Install the program below when you also want Claude Code, Codex, the Claude desktop app, or a profile that keeps itself current; then click the mneva icon and choose **Save it as Markdown files**, so you do not write it twice.
+
 ## Install in one line
 
-You don't need Python beforehand. The script installs [uv](https://docs.astral.sh/uv/), which installs mneva and the Python it runs on, then runs `mneva setup` to connect Claude Code, Codex, the Claude desktop app and your browser. Running it again changes nothing.
+For Claude Code, Codex, the Claude desktop app, and a profile that updates itself. You don't need Python beforehand. The script installs [uv](https://docs.astral.sh/uv/), which installs mneva and the Python it runs on, then runs `mneva setup` to connect Claude Code, Codex, the Claude desktop app and your browser. Running it again changes nothing.
 
 **Windows:** open PowerShell and paste
 
@@ -62,7 +69,7 @@ Install it from your browser's store:
 - **Chrome:** [mneva in the Chrome Web Store](https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe)
 - **Edge:** [mneva in Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd)
 
-The store extension talks to mneva 0.8.0 or later. If you installed an older mneva, run `mneva upgrade` first. If you loaded the extension by hand before, remove that copy in `chrome://extensions` or `edge://extensions` so your profile is not inserted twice.
+The store extension talks to mneva 0.8.0 or later. If you installed an older mneva, run `mneva upgrade` first. If you wrote a profile in the extension before installing the program, click the mneva icon and choose **Save it as Markdown files**; it is offered only while the program's profile is empty. If you loaded the extension by hand before, remove that copy in `chrome://extensions` or `edge://extensions` so your profile is not inserted twice.
 
 <details>
 <summary>Can't use the store? Load it by hand</summary>
@@ -73,7 +80,7 @@ The store extension talks to mneva 0.8.0 or later. If you installed an older mne
 
 </details>
 
-New chats on ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao and Kimi now start with your profile. On any other site, press Alt+Shift+M to insert it. The extension's popup turns it off per site. It reads the profile from your own computer through the bridge `mneva setup` registered: there is no server to run and no token. The profile text goes only into the chats you start.
+New chats on ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao and Kimi now start with your profile. On any other site, press Alt+Shift+M to insert it. The extension's popup turns it off per site. With the program installed, it reads the profile from your own computer through the bridge `mneva setup` registered: there is no server to run and no token. The profile text goes only into the chats you start.
 
 ### 3. Keep it current
 
@@ -86,7 +93,7 @@ New chats on ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao and Kimi now start 
 
 | Where you use AI | How it gets your profile |
 | --- | --- |
-| ChatGPT, Claude, Gemini, Grok, Doubao on the web (Chrome, Edge) | The extension adds it to each new chat |
+| ChatGPT, Claude, Gemini, Grok, DeepSeek, Doubao, Kimi on the web (Chrome, Edge) | The extension adds it to each new chat. Works without the program, with a profile written in the extension |
 | Any other website | Alt+Shift+M inserts it |
 | Claude Code, Codex | Connected by `mneva setup`; read at the start of each conversation |
 | Claude desktop app (Windows, macOS) | Connected by `mneva setup`; fully quit and reopen Claude once |

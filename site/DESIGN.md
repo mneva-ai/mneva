@@ -128,7 +128,7 @@ components:
 
 ## Colors
 
-**Strategy:** Restrained. One accent (`primary`, signal green) plus green-leaning cool neutrals. Green is the same meaning everywhere: the extension popup says "Connected", the hero says "It already knows you", the primary button copies the install command. It never decorates.
+**Strategy:** Restrained. One accent (`primary`, signal green) plus green-leaning cool neutrals. Green is the same meaning everywhere: the extension popup says "Connected", the hero says "It already knows you", the primary button adds the extension from the store (and, lower down, copies the program's install command). It never decorates.
 
 **Light or dark:** light. The visitor is at a desk or laptop in daytime, often at work, arriving from a social post. Dark is not offered on the site; the preview's dark mode was for comparison only.
 
@@ -154,7 +154,8 @@ Licences, checked 2026-11-28 against each project's own licence file: Bricolage 
 - Hero: two columns at 900px and up (1.05fr text, 1fr demo, 56px gap), one column below.
 - Bands separated by a 1px `line` rule and `spacing.section` (88px) above and below. The design-system break uses a 6px `text` rule.
 - Steps: a three-column numbered sequence under a 2px `text` rule, columns divided by 1px `line`; stacks below 900px.
-- Phone (under 560px): the install group is replaced by "mneva runs on your computer" plus a copy-link button; the demo stays.
+- Hero: the first action is the browser store (two store buttons); the program's install command sits in its own band below the checks, for Claude Code and Codex users (2026-12-25, extension-first).
+- Phone (under 560px): the store buttons and the install command are replaced by "mneva works in Chrome and Edge on a computer" plus a copy-link button; the demo stays.
 - Text is left-aligned throughout. Nothing is centered except the send icon.
 
 ## Elevation & Depth
@@ -167,7 +168,8 @@ One shadow in the system, on the demo chat window only: `0 24px 48px -28px rgba(
 
 ## Components
 
-- **button-primary:** hover brightens by 8%; focus-visible shows a 3px `primary` outline offset 3px; disabled uses `surface` with `text-muted`. Label names the outcome ("Copy", "复制"), never "Get started".
+- **button-primary:** hover brightens by 8%; focus-visible shows a 3px `primary` outline offset 3px; disabled uses `surface` with `text-muted`. Label names the outcome ("Copy", "Add to Chrome", "添加到 Edge"), never "Get started".
+- **button-secondary:** the second store button: transparent with a 1px `text` border, `surface` on hover. A store link styled as a button opens in a new tab, so mneva.org stays open.
 - **command:** selectable text (`user-select: all`), horizontally scrollable, never wraps. Paired with a copy button; on clipboard failure the text is selected and the status says "Press Ctrl+C". Status is announced through `aria-live="polite"` and clears after 2 s.
 - **OS tabs:** `role="tablist"`; selected tab on `surface`; default from the visitor's OS, Windows when unknown; with no JavaScript all three commands are shown.
 - **demo chat:** a real-looking new chat with the site name in its bar (chatgpt.com on `/en/`, www.doubao.com on `/zh/`), a composer outlined in `primary`, and three inputs below (name, work, how you like answers). Typing updates the composer at once; the file preview below the fold updates with it. A note under it says it is a demo that runs only in the page.

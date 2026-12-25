@@ -10,6 +10,7 @@
 
 ## 目录
 
+- [只在浏览器里用 AI？](#只在浏览器里用-ai)
 - [一行命令安装](#一行命令安装)
 - [装好以后](#装好以后)
 - [在哪里能用](#在哪里能用)
@@ -21,9 +22,15 @@
 
 ---
 
+## 只在浏览器里用 AI？
+
+从 [Edge 加载项商店](https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd)或 [Chrome 应用商店](https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe)添加扩展。装好会打开一个页面让你写档案，之后在 ChatGPT、Claude、Gemini、Grok、DeepSeek、豆包、Kimi 开新对话，都会自动带上它。不用打开终端。在中国大陆，Chrome 应用商店通常打不开，请用 Edge。
+
+这份档案只存在这台电脑的这个浏览器里，不会上传。卸载扩展会把它一起删掉，所以请在扩展菜单里点 **导出为 Markdown** 留一份备份。想在 Claude Code、Codex、Claude 桌面版里也用上，或者想让档案自动更新，就用下面的一行命令装 mneva 程序，装好后点 mneva 图标，选 **存成 Markdown 文件**，档案就不用再写一遍。
+
 ## 一行命令安装
 
-事先不用装 Python。脚本会先装 [uv](https://docs.astral.sh/uv/)，由 uv 装好 mneva 和它要用的 Python，再运行 `mneva setup`，把 Claude Code、Codex、Claude 桌面版和浏览器都接上。重复运行不会改动任何东西。
+给 Claude Code、Codex、Claude 桌面版，以及想让档案自动更新的人。事先不用装 Python。脚本会先装 [uv](https://docs.astral.sh/uv/)，由 uv 装好 mneva 和它要用的 Python，再运行 `mneva setup`，把 Claude Code、Codex、Claude 桌面版和浏览器都接上。重复运行不会改动任何东西。
 
 **中国大陆**（所有文件都从国内镜像下载：uv 和软件包走清华或腾讯的 PyPI 镜像，Python 走 npmmirror，以后升级也继续走同一个镜像）：
 
@@ -76,7 +83,7 @@ mneva profile
 - **Chrome：**[Chrome 应用商店里的 mneva](https://chromewebstore.google.com/detail/eiefdapdimogaeanebgddbjmppjncfoe)
 - **Edge：**[Edge 加载项商店里的 mneva](https://microsoftedge.microsoft.com/addons/detail/ongmedlfmhealgekdpdnjdmbkclkmmdd)
 
-商店版扩展需要 mneva 0.8.0 或更新的版本。如果你装的是旧版，先运行 `mneva upgrade`。如果你以前手动加载过扩展，请在 `chrome://extensions` 或 `edge://extensions` 里把那一份移除，免得档案被插入两次。
+商店版扩展需要 mneva 0.8.0 或更新的版本。如果你装的是旧版，先运行 `mneva upgrade`。如果装程序之前已经在扩展里写过档案，点 mneva 图标，选 **存成 Markdown 文件**；只有程序里的档案还是空的时候才会出现这个选项。如果你以前手动加载过扩展，请在 `chrome://extensions` 或 `edge://extensions` 里把那一份移除，免得档案被插入两次。
 
 <details>
 <summary>用不了商店？手动加载</summary>
@@ -87,7 +94,7 @@ mneva profile
 
 </details>
 
-之后在 ChatGPT、Claude、Gemini、Grok、DeepSeek、豆包、Kimi 开新对话，都会自动带上你的档案。在别的网站按 Alt+Shift+M 插入。扩展弹窗里可以按网站关掉。档案通过 `mneva setup` 注册的本地通道从你自己的电脑读取，不用开服务，也不用密钥。档案内容只会进入你自己开的对话。
+之后在 ChatGPT、Claude、Gemini、Grok、DeepSeek、豆包、Kimi 开新对话，都会自动带上你的档案。在别的网站按 Alt+Shift+M 插入。扩展弹窗里可以按网站关掉。装了程序以后，档案通过 `mneva setup` 注册的本地通道从你自己的电脑读取，不用开服务，也不用密钥。档案内容只会进入你自己开的对话。
 
 ### 3. 让档案保持最新
 
@@ -100,7 +107,7 @@ mneva profile
 
 | 你在哪里用 AI | 它怎么拿到你的档案 |
 | --- | --- |
-| 网页版 ChatGPT、Claude、Gemini、Grok、豆包（Chrome、Edge） | 扩展在每个新对话里自动加上 |
+| 网页版 ChatGPT、Claude、Gemini、Grok、DeepSeek、豆包、Kimi（Chrome、Edge） | 扩展在每个新对话里自动加上。不装程序也能用，档案写在扩展里 |
 | 其他网站 | 按 Alt+Shift+M 插入 |
 | Claude Code、Codex | `mneva setup` 已接好，每次对话开始时读取 |
 | Claude 桌面版（Windows、macOS） | `mneva setup` 已接好，彻底退出 Claude 再打开一次 |

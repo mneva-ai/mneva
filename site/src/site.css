@@ -117,6 +117,12 @@ html:lang(zh-CN) h2 { line-height: 1.2; }
 .btn-primary { background: var(--primary); color: var(--on-primary); }
 .btn-primary:hover { filter: brightness(1.08); }
 .btn:disabled { background: var(--surface); color: var(--muted); cursor: default; }
+/* Store links styled as buttons; the selectors beat a:visited so the label keeps its colour. */
+.stores { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
+a.btn-primary, a.btn-primary:visited { color: var(--on-primary); }
+a.btn-secondary, a.btn-secondary:visited { background: transparent; color: var(--text); border-color: var(--text); }
+a.btn-secondary:hover { background: var(--surface); }
 .copy { display: none; }
 .js .copy { display: inline-block; }
 
