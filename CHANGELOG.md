@@ -8,6 +8,12 @@
   language (Windows) or locale (macOS, Linux) is Chinese, and `mneva setup`
   prints its "Next steps" guide in Chinese too, the same way it already picked
   the Chinese profile template.
+- **mneva.org and both READMEs start web users with the extension.** The
+  first button on the site adds mneva from the Chrome Web Store or Edge
+  Add-ons (Edge first on the Chinese page), the three steps are add, write the
+  profile in the page that opens, open a new chat, and the one-line install
+  moved to its own section for Claude Code and Codex users. Store links open in
+  a new tab, so mneva.org stays open.
 
 ### Fixed
 - **No more contradictory PATH messages during install.** The installers put
