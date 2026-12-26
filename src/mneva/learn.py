@@ -416,7 +416,8 @@ def new_proposal(
         click.echo("No changes to your profile proposed.")
         return None
     if learn_mode(home) == "auto":
-        applied, held = auto_apply(edits, home, ledger.day_counts({f for e in edits for f in e.facts}))
+        cited = {f for e in edits for f in e.facts}
+        applied, held = auto_apply(edits, home, ledger.day_counts(cited), fact_quotes=ledger.quotes(cited))
     else:
         applied, held = [], edits
     proposal = {

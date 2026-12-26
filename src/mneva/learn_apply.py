@@ -16,7 +16,9 @@ the passage in and not the model. An edit applies by itself only when:
 3. the text it puts in passes the never-list, checked here in code and not only
    in the prompt;
 4. the profile still fits a chat with it;
-5. it is not a ``remove``.
+5. it is not a ``remove``;
+6. every name and number it puts in is already in the section or in a quote
+   behind it, so the model cannot add a detail of its own.
 
 Anything else stays a proposal. Each auto-apply first copies the files it will
 change to ``snapshots/<run>/``; ``undo`` restores them unless the user has
@@ -29,7 +31,7 @@ import hashlib
 import json
 import re
 import shutil
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -64,6 +66,34 @@ _RULE_WORDS = re.compile(
 # Latin and full-width . ! ? and line ends. Not semicolons: rules are often
 # listed after one "Rules:" with semicolons between them.
 _SENTENCE_END = re.compile(r"[\u3002\uff01\uff1f!?\n]|\.(?=\s)")
+
+# Candidates for gate 6. On 12/17 an update said "公测 (Vercel)" though the
+# fact it cited never mentioned Vercel; only an uncited one-day fact did.
+# Chinese cannot be split into words reliably in code, so the gate checks what
+# can be: Latin names (capitalised, or with a capital or digit inside) and
+# numbers of two or more digits. Plain lowercase words are not details.
+_TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9+#]*(?:[.-][A-Za-z0-9+#]+)*")
+# Where a capitalised plain word is just the first word of a sentence.
+_LINE_START = re.compile(r"\s*(?:[-*+>]|\d+[.)])?\s*")
+_AFTER_SENTENCE = re.compile(r"[.!?]\s+$")
+
+
+def unquoted_detail(text: str, known: str) -> str | None:
+    """The first name or number in *text* that *known* does not contain, or None."""
+    haystack = known.casefold()
+    for match in _TOKEN.finditer(text):
+        token = match.group()
+        inner_capital = any(c.isupper() for c in token[1:])
+        if len(token) < 2 or not (token[0].isupper() or inner_capital or any(c.isdigit() for c in token)):
+            continue
+        line = text[text.rfind("\n", 0, match.start()) + 1 : match.start()]
+        plain_word = token[0].isupper() and not inner_capital and token.isalpha()
+        if plain_word and (_LINE_START.fullmatch(line) or _AFTER_SENTENCE.search(line)):
+            continue
+        if token.casefold() not in haystack:
+            return token
+    return None
+
 
 # What the prompt already forbids, checked again on the final text. A hit only
 # keeps the edit as a proposal, so the list errs wide. "Other people" cannot be
@@ -252,19 +282,23 @@ def _hold_own_words(edit: Edit, body: str) -> str:
     return ""
 
 
-def hold_reason(edit: Edit, home: Path, book: dict[str, Any], fact_days: Mapping[str, int], room: int) -> str:
+def hold_reason(edit: Edit, home: Path, book: dict[str, Any], fact_days: Mapping[str, int], room: int,
+                fact_quotes: Mapping[str, Sequence[str]] | None = None) -> str:
     """Why *edit* may not apply by itself; empty when every gate passes.
 
-    *room* is how many characters the profile may still grow by.
+    *room* is how many characters the profile may still grow by. *fact_quotes*
+    holds the user's quotes per fact; None skips gate 6 (tests of other gates).
     """
     if edit.op == "remove":
         return "it would remove a section"
-    if edit.op == "update":
+    section = ""
+    if edit.op in ("update", "append"):
         try:
             current = read_record(edit.id or "", home=home)
         except FileNotFoundError:
             return "the section no longer exists"
-        if not _is_learned(current, book) and (why := _hold_own_words(edit, current.body)):
+        section = current.body
+        if edit.op == "update" and not _is_learned(current, book) and (why := _hold_own_words(edit, current.body)):
             return why
     if not edit.facts:
         return "no quote of yours backs it"
@@ -275,6 +309,11 @@ def hold_reason(edit: Edit, home: Path, book: dict[str, Any], fact_days: Mapping
     hit = never_hit(edit.body or "")
     if hit:
         return f"it mentions {hit} (never-list)"
+    if fact_quotes is not None:
+        quotes = "\n".join(q for f in edit.facts for q in fact_quotes.get(f, ()))
+        detail = unquoted_detail(edit.body or "", f"{section}\n{quotes}")
+        if detail:
+            return f'it adds "{detail}", which no quote of yours behind it says'
     if _growth(edit) > max(room, 0):
         return "there is no room left in the profile"
     return ""
@@ -284,14 +323,15 @@ def _run_id() -> str:
     return datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
 
 
-def auto_apply(edits: list[Edit], home: Path, fact_days: Mapping[str, int]) -> tuple[list[Edit], list[Edit]]:
+def auto_apply(edits: list[Edit], home: Path, fact_days: Mapping[str, int], *,
+               fact_quotes: Mapping[str, Sequence[str]] | None = None) -> tuple[list[Edit], list[Edit]]:
     """Apply the edits that pass every gate, after a snapshot; returns (applied, held)."""
     book = _load_book(home)
     applied: list[Edit] = []
     held: list[Edit] = []
     room = PROFILE_LIMIT_CHARS - _profile_chars(home)
     for edit in edits:
-        why = hold_reason(edit, home, book, fact_days, room)
+        why = hold_reason(edit, home, book, fact_days, room, fact_quotes)
         if not why:
             room -= _growth(edit)
         (held if why else applied).append(replace(edit, hold=why))
