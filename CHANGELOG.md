@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+- **Learning no longer adds names or numbers on its own.** An edit applies by
+  itself only when every Latin name and every number of two or more digits it
+  puts in is already in the section or in one of your quotes behind it;
+  otherwise it waits for review. One real update had added a product name that
+  none of the quotes it cited mentioned.
+
 ### Changed
 - **The one-line installers speak Chinese on a Chinese system.** `install.ps1`
   and `install.sh` print their own messages in Chinese when the display

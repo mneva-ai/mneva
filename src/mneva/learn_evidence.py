@@ -67,6 +67,10 @@ class Ledger:
     def day_counts(self, ids: Iterable[str]) -> dict[str, int]:
         return {fid: len(self._days(fid)) for fid in ids}
 
+    def quotes(self, ids: Iterable[str]) -> dict[str, list[str]]:
+        """The user's own words behind each fact, for the names-and-numbers gate."""
+        return {fid: list(self.facts.get(fid, {}).get("quotes", {})) for fid in ids}
+
     def _newest(self, fid: str) -> str:
         return max(self._days(fid), default="")
 

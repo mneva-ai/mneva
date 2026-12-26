@@ -400,3 +400,45 @@ def test_undo_goes_on_when_one_file_cannot_be_restored(home: Path) -> None:
     assert any("could not restore" in line and rid in line for line in lines)
     assert any("which the update added" in line for line in lines)
     assert undo(home) == ["Nothing to undo."]
+
+
+# --- names and numbers must come from the cited quotes ---------------------
+# 12/17 on the founder's PC: an update said "公测 (Vercel)" while the fact it
+# cited never mentioned Vercel; only an uncited one-day fact did.
+
+
+def test_a_name_no_cited_quote_says_keeps_the_edit_a_proposal(home: Path) -> None:
+    edit = _update(PROJECTS, "当前阶段: 内测", "当前阶段: 公测\uff08Vercel\uff09", status=True)
+    applied, held = auto_apply([edit], home, DAYS, fact_quotes={"F1": ["这周开始公测了"]})
+    assert applied == [] and "Vercel" in held[0].hold
+
+
+def test_a_name_a_cited_quote_says_applies(home: Path) -> None:
+    edit = _update(PROJECTS, "当前阶段: 内测", "当前阶段: 公测\uff08Vercel\uff09", status=True)
+    applied, held = auto_apply([edit], home, DAYS, fact_quotes={"F1": ["这周在 vercel 上开始公测了"]})
+    assert len(applied) == 1 and held == []
+
+
+def test_numbers_count_as_details_and_names_already_in_the_section_pass(home: Path) -> None:
+    rid = "cccc000000000001"
+    write_record(Record(id=rid, scope="profile", lifespan="permanent", tool="cli",
+                        body="## 工具\n\n- 写代码用 Claude Code"), home=home)
+    quotes = {"F1": ["帮我准备下周的发布"]}
+    applied, held = auto_apply([_append(rid, "- 发布前先跑 Claude Code 检查")], home, DAYS, fact_quotes=quotes)
+    assert len(applied) == 1
+    applied, held = auto_apply([_append(rid, "- 每天 30 分钟复盘")], home, DAYS, fact_quotes=quotes)
+    assert applied == [] and "30" in held[0].hold
+
+
+def test_plain_english_words_and_sentence_starts_are_not_checked(home: Path) -> None:
+    rid = _learned(home).id
+    edit = _append(rid, "- Ships the beta on Friday. Then writes the notes.")
+    applied, held = auto_apply([edit], home, DAYS, fact_quotes={"F1": ["we ship the beta on friday"]})
+    assert len(applied) == 1 and held == []
+
+
+def test_the_ledger_hands_out_the_quotes_of_the_facts_asked_for() -> None:
+    ledger = Ledger()
+    raw = [{"fact": "ships on Vercel", "quotes": ["上线用 vercel 部署"], "same_as": None}]
+    (fid,) = ledger.add(raw, [_user("今天上线用 vercel 部署")])
+    assert ledger.quotes([fid, "F99"]) == {fid: ["上线用 vercel 部署"], "F99": []}
