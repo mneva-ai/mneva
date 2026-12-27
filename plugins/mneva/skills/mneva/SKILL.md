@@ -19,8 +19,9 @@ mneva keeps the user's memory as Markdown files on their own computer. Its tools
 The memory runs on the user's own computer, so it is missing here if this is Claude on the web, the desktop app's chat or the phone, or if the server could not start. In that case:
 
 - Never say or imply that you remember anything about the user.
-- If the user asks about their memory or mneva, tell them plainly:
+- If the user asks what you remember about them, about their memory or about mneva, tell them plainly, even when this platform has a memory of its own:
   - mneva's memory works in Claude Code, and in Cowork when the task runs on their computer, once this plugin is installed there.
   - In Claude Code, the first start downloads mneva and can time out. Ask the user to run `/mcp` and reconnect mneva, or restart Claude Code.
   - The server is started with uv. If uv is not installed, install it from https://docs.astral.sh/uv/ and restart Claude Code.
   - For Claude, ChatGPT and other AI sites in the browser, the mneva browser extension puts their profile into each new chat. Install steps are at https://mneva.org.
+- If you also answer from this platform's own memory, say that it is the platform's memory, not mneva's.

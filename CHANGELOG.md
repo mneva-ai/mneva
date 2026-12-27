@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Fixed
+- **Claude plugin, in Chat:** asked what it remembers, Claude now always says
+  that mneva's memory lives on your computer and that the browser extension
+  brings your profile to AI sites, even when claude.ai has a memory of its own.
+  An answer from that platform memory is labelled as such.
 - **Learning no longer adds names or numbers on its own.** An edit applies by
   itself only when every Latin name and every number of two or more digits it
   puts in is already in the section or in one of your quotes behind it;
