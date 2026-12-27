@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-27
+
 ### Fixed
 - **Claude plugin, in Chat:** asked what it remembers, Claude now always says
   that mneva's memory lives on your computer and that the browser extension
@@ -12,6 +14,10 @@
   puts in is already in the section or in one of your quotes behind it;
   otherwise it waits for review. One real update had added a product name that
   none of the quotes it cited mentioned.
+- **No more contradictory PATH messages during install.** The installers put
+  mneva's folder on the current window's PATH before installing, so uv no
+  longer warns that it is missing and then reports it is already on PATH; the
+  official uv installer's own PATH advice is no longer shown.
 
 ### Changed
 - **The one-line installers speak Chinese on a Chinese system.** `install.ps1`
@@ -25,12 +31,6 @@
   profile in the page that opens, open a new chat, and the one-line install
   moved to its own section for Claude Code and Codex users. Store links open in
   a new tab, so mneva.org stays open.
-
-### Fixed
-- **No more contradictory PATH messages during install.** The installers put
-  mneva's folder on the current window's PATH before installing, so uv no
-  longer warns that it is missing and then reports it is already on PATH; the
-  official uv installer's own PATH advice is no longer shown.
 
 ## [0.13.0] - 2026-12-20
 
