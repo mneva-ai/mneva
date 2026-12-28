@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+- **Claude plugin:** an icon and documentation, support and privacy policy
+  links for a future listing in Anthropic's plugin directory, plus a privacy
+  policy for the plugin (`docs/privacy-plugin.md`).
+
 ## [0.13.1] - 2026-12-27
 
 ### Fixed

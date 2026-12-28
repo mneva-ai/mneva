@@ -9,5 +9,9 @@
   "homepage": "https://mneva.org",
   "repository": "https://github.com/mneva-ai/mneva",
   "license": "AGPL-3.0-only",
-  "keywords": ["memory", "profile", "markdown", "local", "obsidian"]
+  "keywords": ["memory", "profile", "markdown", "local", "obsidian"],
+  "icon": "./logo.png",
+  "documentationUrl": "https://github.com/mneva-ai/mneva/blob/main/plugins/mneva/README.md",
+  "supportUrl": "https://github.com/mneva-ai/mneva/issues",
+  "privacyPolicyUrl": "https://github.com/mneva-ai/mneva/blob/main/docs/privacy-plugin.md"
 }
