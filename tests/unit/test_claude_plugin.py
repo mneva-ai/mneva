@@ -59,6 +59,18 @@ def test_readme_is_long_enough_and_says_what_runs() -> None:
         assert disclosed in text, disclosed
 
 
+def test_directory_listing_fields_point_at_real_files() -> None:
+    manifest = _json(PLUGIN / ".claude-plugin" / "plugin.json")
+
+    assert (PLUGIN / manifest["icon"]).is_file()
+    for key in ("documentationUrl", "supportUrl", "privacyPolicyUrl"):
+        assert manifest[key].startswith("https://"), key
+    blob = "https://github.com/mneva-ai/mneva/blob/main/"
+    for key in ("documentationUrl", "privacyPolicyUrl"):
+        assert manifest[key].startswith(blob), key
+        assert (REPO / manifest[key].removeprefix(blob)).is_file(), key
+
+
 def test_license_is_the_repository_license() -> None:
     assert (PLUGIN / "LICENSE").read_bytes() == (REPO / "LICENSE").read_bytes()
 
